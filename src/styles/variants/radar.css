@@ -15,5 +15,5 @@
     left: 0;
     border-radius: 50%;
     background: conic-gradient(from 0deg, transparent 70%, var(--circle-loader-secondary-color, var(--circle-loader-color, #3b82f6)));
-    animation: spin calc(1.4s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(1.4s / var(--circle-loader-speed, 1)) linear infinite;
 }

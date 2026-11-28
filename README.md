@@ -620,13 +620,17 @@ Loader.start({
 });
 ```
 
-With `configure()`, these merge key by key, so a call can add one style without dropping the defaults. For variants other than `circle`, setting `border`, `background` or `animation` in `loadingSpinnerStyles` replaces the variant's own look; use the style options (`color`, `size`, `thickness`...) instead. Custom animations need your own `@keyframes`. The built-in spinner animation is called `spin`.
+With `configure()`, these merge key by key, so a call can add one style without dropping the defaults. For variants other than `circle`, setting `border`, `background` or `animation` in `loadingSpinnerStyles` replaces the variant's own look; use the style options (`color`, `size`, `thickness`...) instead. Custom animations need your own `@keyframes`. The built-in spinner animation is called `circle-loader-spin` (`spin` still works, but your page's own `@keyframes spin` overrides that one).
+
+**Security:** style objects are raw CSS, so a value like `backgroundImage: "url(...)"` makes the browser fetch that URL. Never fill them from user input or URL parameters. The style options (`color`, `background`, `size`...) are safe for that: they only reach color and size properties.
 
 ## Frameworks
 
 Importing the package on the server is safe. Nothing touches the page until you call a method in the browser, and every method does nothing on the server. The package ships an ES module (`.mjs`) and a CommonJS build, so it loads on any Node version.
 
 **The rule: call `Loader` from the browser,** in event handlers or after the component has mounted. Angular, Svelte and plain JavaScript work the same way as the examples below.
+
+There are two ways to use it, and you can mix them: **call `Loader`** (below), or **use the [`<circle-loader>` component](#the-circle-loader-element)** in your templates and switch it with an attribute.
 
 ### React and Next.js
 
@@ -695,32 +699,131 @@ export default defineNuxtPlugin((nuxtApp) => {
 
 ## The `<circle-loader>` element
 
-For declarative use, import `circle-loader/element` (or load `circle-loader.element.min.js`). It defines a `<circle-loader>` element with every variant. While it has `active`, it covers its parent element; with `fullscreen`, the whole page. Removing `active` or removing the element closes it.
+Prefer a component to function calls? `circle-loader/element` gives you `<circle-loader>`, a standard web component that works in React, Next.js, Vue, Nuxt, Angular, Svelte and plain HTML. Put it inside the element it should cover and switch it on with `active`:
+
+- **`active`** shows the loader over its parent element. Removing `active` (or `active="false"`), or removing the element, closes it.
+- **`fullscreen`** covers the whole page instead of the parent.
+- **Any other option** is an attribute in kebab-case: `variant`, `text`, `color`, `secondary-color`, `progress`...
+
+It's the same loader as `Loader.start()`, so `Loader.configure()` defaults and presets apply to it, and you can mix both ways in one app: the component where a loader belongs to a piece of UI, `Loader.wrap()` around one-off requests. Importing it on the server defines nothing, so it's safe with SSR.
+
+### Plain HTML
 
 ```html
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@1.1.0/dist/circle-loader.element.min.js" crossorigin="anonymous"></script>
+
 <div class="card">
-	<circle-loader active variant="dots" text="Saving..." progress="40"></circle-loader>
+	<circle-loader active variant="dots" text="Saving..."></circle-loader>
 	...
 </div>
 ```
 
-Attributes: `active`, `fullscreen`, `text`, `variant`, `background`, `speed`, `color`, `secondary-color`, `track-color`, `text-color`, `size`, `thickness`, `text-size`, `z-index`, `progress`, `block-input`, `preset`, `text-interval`, `delay`, `min-duration`, `nonce`. Changing one on an open loader updates it. `active="false"` counts as off, so frameworks can bind booleans directly:
+To switch it from JavaScript: `document.querySelector("circle-loader").active = false`.
+
+### React and Next.js
 
 ```jsx
-// React (import "circle-loader/element" once, in the browser)
-<div className="card">
-	<circle-loader active={saving ? "true" : "false"} text="Saving" />
-</div>
+"use client"; // Next.js App Router only
+import { useState } from "react";
+import "circle-loader/element"; // once, anywhere in the browser code
+
+export default function Profile() {
+	const [saving, setSaving] = useState(false);
+	return (
+		<div className="card">
+			<circle-loader active={saving} variant="dots" text="Saving" />
+			<button onClick={() => setSaving(true)}>Save</button>
+		</div>
+	);
+}
 ```
+
+Works with React 18 and 19. With TypeScript, `<circle-loader>` and its attributes are typed (a wrong `variant` is an error), with nothing to set up.
+
+### Vue and Nuxt
+
+Tell Vue's compiler that `circle-loader` is a custom element, not a Vue component:
+
+```javascript
+// vite.config.js
+export default defineConfig({
+	plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === "circle-loader" } } })]
+});
+
+// nuxt.config.ts (Nuxt)
+export default defineNuxtConfig({
+	vue: { compilerOptions: { isCustomElement: (tag) => tag === "circle-loader" } }
+});
+```
+
+Then import it once (in Nuxt, in a client plugin such as `plugins/circle-loader.client.js`) and use it in any template:
 
 ```vue
-<!-- Vue: tell the compiler it's a custom element (compilerOptions.isCustomElement) -->
+<script setup>
+import { ref } from "vue";
+import "circle-loader/element";
+
+const uploading = ref(false);
+const percent = ref(0);
+</script>
+
+<template>
+	<div class="card">
+		<circle-loader :active="uploading" variant="ring" text="Uploading" :progress="percent" />
+		...
+	</div>
+</template>
+```
+
+### Angular
+
+Import it once in `main.ts` (`import "circle-loader/element";`), add `CUSTOM_ELEMENTS_SCHEMA` to the component, and bind attributes:
+
+```typescript
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+
+@Component({
+	selector: "app-profile",
+	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+	template: `
+		<div class="card">
+			<circle-loader [attr.active]="saving" variant="dots" text="Saving"></circle-loader>
+		</div>
+	`
+})
+export class ProfileComponent {
+	saving = false;
+}
+```
+
+### Svelte
+
+```svelte
+<script>
+	import "circle-loader/element";
+	let saving = false;
+</script>
+
 <div class="card">
-	<circle-loader :active="saving" text="Saving" />
+	<circle-loader active={saving} variant="dots" text="Saving"></circle-loader>
 </div>
 ```
 
-Importing it on the server defines nothing, so it's safe with SSR. `defineElement("my-loader")` defines it under another name.
+### Attributes
+
+| Attribute | Option | When it changes on an open loader |
+| --- | --- | --- |
+| `active` | (shows or hides it) | Opens or closes |
+| `fullscreen` | covers the page instead of the parent | Reopens |
+| `block-input` | `blockInput` (`"false"` to turn off) | Reopens |
+| `text` | `text` | Updates |
+| `variant`, `background`, `speed` | same names | Updates |
+| `color`, `secondary-color`, `track-color`, `text-color` | `color`, `secondaryColor`, `trackColor`, `textColor` | Updates |
+| `size`, `thickness`, `text-size`, `z-index` | `size`, `thickness`, `textSize`, `zIndex` (numbers are pixels) | Updates |
+| `progress` | `progress` (0 to 100) | Updates |
+| `preset`, `text-interval`, `delay`, `min-duration`, `nonce` | `preset`, `textInterval`, `delay`, `minDuration`, `nonce` | Read when it opens |
+
+Boolean attributes are on when present, and off when absent or `"false"`, so frameworks can bind `true`/`false` directly. `defineElement("my-loader")` (from `circle-loader/element`) defines it under another name.
 
 ## Accessibility
 

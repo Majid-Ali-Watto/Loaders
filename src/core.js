@@ -119,12 +119,14 @@ function findNonce(nonce) {
 
 function injectCss(id, css, nonce) {
 	if (!css) return;
-	const existing = document.getElementById(id);
+	const head = document.head || document.documentElement;
+	// Only our own <style> in <head>, not document.getElementById(): any other element with this id
+	// (e.g. user content in the body) would receive the CSS and stop the real <style> from being added.
+	const existing = Array.prototype.find.call(head.children, (el) => el.id === id && el.tagName === "STYLE");
 	if (existing) {
 		if (existing.textContent !== css) existing.textContent = css; // a re-registered variant
 		return;
 	}
-	const head = document.head || document.documentElement;
 	const style = document.createElement("style");
 	style.id = id;
 	nonce = findNonce(nonce);
@@ -415,7 +417,12 @@ function resolveTarget(target) {
 	if (target && typeof target === "object" && !target.nodeType) target = resolveOptions(target, true).target;
 	if (!target) return null;
 	if (typeof target === "string") {
-		const el = document.querySelector(target);
+		let el = null;
+		try {
+			el = document.querySelector(target);
+		} catch {
+			// an invalid selector: warn below instead of throwing
+		}
 		if (!el) console.warn(`[circle-loader] No element matches "${target}".`);
 		return el || undefined;
 	}

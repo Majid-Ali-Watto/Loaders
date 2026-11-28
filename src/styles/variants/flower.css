@@ -2,7 +2,7 @@
 .loading-spinner.loading-spinner--flower {
     position: relative;
     border: none;
-    animation: spin calc(4s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(4s / var(--circle-loader-speed, 1)) linear infinite;
 }
 
 .loading-spinner--flower > span {

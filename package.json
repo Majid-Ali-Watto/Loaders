@@ -5,6 +5,13 @@
 	"main": "dist/bundle.js",
 	"module": "dist/bundle.mjs",
 	"types": "types/index.d.ts",
+	"typesVersions": {
+		"*": {
+			"core": ["types/core.d.ts"],
+			"variants": ["types/variants.d.ts"],
+			"element": ["types/element.d.ts"]
+		}
+	},
 	"unpkg": "dist/circle-loader.min.js",
 	"jsdelivr": "dist/circle-loader.min.js",
 	"exports": {

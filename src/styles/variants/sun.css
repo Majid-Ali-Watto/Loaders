@@ -3,7 +3,7 @@
     position: relative;
     border: none;
     background: radial-gradient(farthest-side, var(--circle-loader-color, #3b82f6) 0 42%, transparent 44%);
-    animation: spin calc(6s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(6s / var(--circle-loader-speed, 1)) linear infinite;
 }
 
 .loading-spinner--sun::before {

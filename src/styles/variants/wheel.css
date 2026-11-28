@@ -7,7 +7,7 @@
         radial-gradient(circle, var(--circle-loader-color, #3b82f6) 0 calc(var(--circle-loader-size, 50px) * 0.1), transparent calc(var(--circle-loader-size, 50px) * 0.1 + 1px)),
         linear-gradient(var(--circle-loader-secondary-color, var(--circle-loader-color, #3b82f6)), var(--circle-loader-secondary-color, var(--circle-loader-color, #3b82f6))) center / var(--circle-loader-spoke) 100% no-repeat,
         linear-gradient(var(--circle-loader-secondary-color, var(--circle-loader-color, #3b82f6)), var(--circle-loader-secondary-color, var(--circle-loader-color, #3b82f6))) center / 100% var(--circle-loader-spoke) no-repeat;
-    animation: spin calc(1.2s / var(--circle-loader-speed, 1)) cubic-bezier(0.5, 0, 0.5, 1) infinite;
+    animation: circle-loader-spin calc(1.2s / var(--circle-loader-speed, 1)) cubic-bezier(0.5, 0, 0.5, 1) infinite;
 }
 
 .loading-spinner--wheel::before {
