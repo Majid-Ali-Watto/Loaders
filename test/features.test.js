@@ -128,6 +128,32 @@ test("nonce is set on added styles, from the option or from the page", () => {
 	script.remove();
 });
 
+test("an element in the page with a style's id doesn't receive the CSS or block the real <style>", () => {
+	// e.g. user content (comments, CMS HTML) that keeps id attributes
+	const fake = document.createElement("div");
+	fake.id = "circle-loader-variant-pulse";
+	fake.textContent = "user content";
+	document.body.appendChild(fake);
+	Loader.start({ variant: "pulse", blockInput: false });
+	Loader.forceClose();
+	Loader.start({ variant: "pulse", blockInput: false }); // shown again: no second <style>
+	assert.equal(fake.textContent, "user content");
+	const styles = document.head.querySelectorAll("style#circle-loader-variant-pulse");
+	assert.equal(styles.length, 1);
+	assert.ok(styles[0].textContent.length > 0);
+	fake.remove();
+});
+
+test("an invalid target selector warns instead of throwing", () => {
+	const warnings = quiet(() => {
+		Loader.start({ target: "##bad[" });
+		Loader.close("##bad[");
+		assert.equal(Loader.isActive("##bad["), false);
+	});
+	assert.equal(overlay(), null);
+	assert.match(warnings[0], /No element matches "##bad\["/);
+});
+
 test("two copies of the package share loaders, config and variants", () => {
 	Loader.configure({ text: "Shared" });
 	Loader.start();

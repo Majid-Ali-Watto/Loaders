@@ -2,7 +2,7 @@
 .loading-spinner.loading-spinner--split {
     position: relative;
     border: none;
-    animation: spin calc(3.2s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(3.2s / var(--circle-loader-speed, 1)) linear infinite;
 }
 
 .loading-spinner--split::before,

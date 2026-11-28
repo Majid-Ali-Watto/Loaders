@@ -2,7 +2,7 @@
 .loading-spinner.loading-spinner--orbit {
     position: relative;
     border: var(--circle-loader-thickness, 2px) solid var(--circle-loader-track, rgba(255, 255, 255, 0.15));
-    animation: spin calc(1s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(1s / var(--circle-loader-speed, 1)) linear infinite;
 }
 
 .loading-spinner--orbit::after {

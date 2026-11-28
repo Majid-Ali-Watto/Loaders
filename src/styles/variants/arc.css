@@ -1,7 +1,7 @@
 /* arc: an arc that grows and shrinks while spinning */
 .loading-spinner.loading-spinner--arc {
     border: none;
-    animation: spin calc(2s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(2s / var(--circle-loader-speed, 1)) linear infinite;
 }
 
 .loading-spinner--arc svg {

@@ -1,10 +1,40 @@
 /* glow: a ring that glows brighter and dimmer */
+/* The bright glow is a fixed box-shadow on ::before (inner) and ::after (outer) that fades in and out:
+   animating box-shadow itself would repaint every frame on the main thread. */
 .loading-spinner.loading-spinner--glow {
+    position: relative;
     border: var(--circle-loader-thickness, 3px) solid var(--circle-loader-color, #3b82f6);
+    box-shadow: 0 0 2px 0 var(--circle-loader-color, #3b82f6), inset 0 0 2px 0 var(--circle-loader-color, #3b82f6);
     animation: circle-loader-glow calc(1.5s / var(--circle-loader-speed, 1)) ease-in-out infinite;
 }
 
+.loading-spinner.loading-spinner--glow::before,
+.loading-spinner.loading-spinner--glow::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0;
+    animation: circle-loader-glow-fade calc(1.5s / var(--circle-loader-speed, 1)) ease-in-out infinite;
+}
+
+/* Inner glow, from the ring's inner edge */
+.loading-spinner.loading-spinner--glow::before {
+    inset: 0;
+    box-shadow: inset 0 0 10px 1px var(--circle-loader-color, #3b82f6);
+}
+
+/* Outer glow, from the ring's outer edge */
+.loading-spinner.loading-spinner--glow::after {
+    inset: calc(var(--circle-loader-thickness, 3px) * -1);
+    box-shadow: 0 0 18px 4px var(--circle-loader-color, #3b82f6);
+}
+
 @keyframes circle-loader-glow {
-    0%, 100% { transform: scale(0.9); box-shadow: 0 0 2px 0 var(--circle-loader-color, #3b82f6), inset 0 0 2px 0 var(--circle-loader-color, #3b82f6); }
-    50% { transform: scale(1); box-shadow: 0 0 18px 4px var(--circle-loader-color, #3b82f6), inset 0 0 10px 1px var(--circle-loader-color, #3b82f6); }
+    0%, 100% { transform: scale(0.9); }
+    50% { transform: scale(1); }
+}
+
+@keyframes circle-loader-glow-fade {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
 }

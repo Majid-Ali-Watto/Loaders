@@ -36,4 +36,8 @@ jobs:
             exit 1
           fi
       - run: npm ci --ignore-scripts
-      - run: npm publish --provenance --access public # runs the tests first (prepublishOnly)
+      # Every dependency must carry a valid npm registry signature (a tampered tarball fails here).
+      - run: npm audit signatures
+      # Builds dist/ and tests it. Must stay: .npmrc sets ignore-scripts, so prepublishOnly doesn't run.
+      - run: npm test
+      - run: npm publish --provenance --access public

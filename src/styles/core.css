@@ -35,9 +35,21 @@
     border-radius: 50%;
     width: var(--circle-loader-size, 50px);
     height: var(--circle-loader-size, 50px);
-    animation: spin calc(1s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(1s / var(--circle-loader-speed, 1)) linear infinite;
 }
 
+/* Prefixed, so a page's own @keyframes spin (common) can't change the spinners. */
+@keyframes circle-loader-spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* The old name, kept for loadingSpinnerStyles that use it ("animation: spin ..."). Not used by the package. */
 @keyframes spin {
     0% {
         transform: rotate(0deg);

@@ -20,10 +20,10 @@
 
 .loading-spinner--clock::before {
     height: 38%;
-    animation: spin calc(1.2s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(1.2s / var(--circle-loader-speed, 1)) linear infinite;
 }
 
 .loading-spinner--clock::after {
     height: 26%;
-    animation: spin calc(7.2s / var(--circle-loader-speed, 1)) linear infinite;
+    animation: circle-loader-spin calc(7.2s / var(--circle-loader-speed, 1)) linear infinite;
 }
