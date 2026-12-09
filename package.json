@@ -126,7 +126,7 @@
 		"@rollup/plugin-node-resolve": "^16.0.3",
 		"@rollup/plugin-terser": "^1.0.2",
 		"jsdom": "^31.0.1",
-		"rollup": "^4.68.8",
+		"rollup": "^4.69.2",
 		"rollup-plugin-postcss": "^4.0.2"
 	}
 }
