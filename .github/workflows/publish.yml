@@ -12,10 +12,16 @@ on:
 
 permissions: {}
 
+# Never run two releases at once, and never cancel one that is already publishing.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
-    environment: npm
+    timeout-minutes: 15
+    environment: npm # approval gate (Settings -> Environments -> npm -> required reviewers)
     permissions:
       contents: read
       id-token: write # for trusted publishing and provenance
@@ -23,10 +29,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # full history to verify the tag is on master
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24 # npm 11.5.1+ is needed for trusted publishing
           registry-url: https://registry.npmjs.org
+      - name: Check the tag is on master
+        run: |
+          git fetch origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master \
+            || { echo "::error::Tag $GITHUB_REF_NAME is not on master"; exit 1; }
       - name: Check the tag matches package.json
         env:
           TAG: ${{ github.ref_name }}
@@ -41,4 +53,38 @@ jobs:
       - run: npm audit signatures
       # Builds dist/ and tests it. Must stay: .npmrc sets ignore-scripts, so prepublishOnly doesn't run.
       - run: npm test
-      - run: npm publish --provenance --access public
+      - name: Check the version is not already published
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "::error::$NAME@$VERSION is already on npm; bump the version."
+            exit 1
+          fi
+      # Lists exactly what will be published, so a stray file shows up in the log.
+      - run: npm pack --dry-run
+      # A prerelease version (1.2.3-beta.1) goes to the "next" tag so it never becomes "latest".
+      - name: Publish
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          case "$VERSION" in
+            *-*) TAG=next ;;
+            *) TAG=latest ;;
+          esac
+          npm publish --provenance --access public --tag "$TAG"
+
+  # Creates the GitHub Release (with generated notes) only after npm accepted the package.
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          case "$TAG" in *-*) PRE=--prerelease ;; *) PRE= ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG" $PRE
