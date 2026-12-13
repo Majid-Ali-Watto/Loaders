@@ -1,15 +1,21 @@
 {
 	"name": "circle-loader",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"description": "50 circular loading spinners with one small API. Show a loader over the page or inside an element, with colors, sizes, text, backgrounds and presets. No dependencies, tree-shakable, SSR-safe, TypeScript types. Works with React, Vue, Angular, Svelte, Next.js, Nuxt and plain JavaScript.",
 	"main": "dist/bundle.js",
 	"module": "dist/bundle.mjs",
 	"types": "types/index.d.ts",
 	"typesVersions": {
 		"*": {
-			"core": ["types/core.d.ts"],
-			"variants": ["types/variants.d.ts"],
-			"element": ["types/element.d.ts"]
+			"core": [
+				"types/core.d.ts"
+			],
+			"variants": [
+				"types/variants.d.ts"
+			],
+			"element": [
+				"types/element.d.ts"
+			]
 		}
 	},
 	"unpkg": "dist/circle-loader.min.js",
