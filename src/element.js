@@ -22,7 +22,8 @@ const STYLE_ATTRIBUTES = {
 	thickness: "thickness",
 	"text-size": "textSize",
 	"z-index": "zIndex",
-	progress: "progress"
+	progress: "progress",
+	"progress-style": "progressStyle"
 };
 
 // Attributes read when the loader opens.
@@ -31,8 +32,13 @@ const START_ATTRIBUTES = {
 	"text-interval": "textInterval",
 	delay: "delay",
 	"min-duration": "minDuration",
+	fade: "fade",
+	"cancel-text": "cancelText",
 	nonce: "nonce"
 };
+
+// Attributes that need the loader to be opened again when they change.
+const REOPEN_ATTRIBUTES = ["fullscreen", "block-input", "inline", "cancelable"];
 
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
@@ -53,7 +59,7 @@ function readOptions(el, map) {
 function createElementClass(Base) {
 	return class CircleLoaderElement extends Base {
 		static get observedAttributes() {
-			return ["active", "fullscreen", "text", "block-input"].concat(Object.keys(STYLE_ATTRIBUTES));
+			return ["active", "text"].concat(REOPEN_ATTRIBUTES, Object.keys(STYLE_ATTRIBUTES));
 		}
 
 		/** True while the loader is shown. Same as the `active` attribute. */
@@ -66,8 +72,9 @@ function createElementClass(Base) {
 		}
 
 		connectedCallback() {
-			// The element itself takes no space; the loader is drawn over its parent.
-			if (!this.style.display) this.style.display = "none";
+			// The element itself takes no space: the loader is drawn over its parent, or (inline) in its place.
+			// (When the page parses the element, its attributes can open the loader before this runs.)
+			this._display(this._handle ? "contents" : "none");
 			this._sync();
 		}
 
@@ -77,9 +84,17 @@ function createElementClass(Base) {
 
 		attributeChangedCallback(name, oldValue, newValue) {
 			if (oldValue === newValue || !this.isConnected) return;
-			if (name === "active" || name === "fullscreen" || name === "block-input" || !this._open) return this._sync(name === "fullscreen" || name === "block-input");
-			if (name === "text") return Loader.update(this._text(), this._target);
-			Loader.setStyle({ [STYLE_ATTRIBUTES[name]]: newValue === null ? null : readValue(newValue) }, this._target);
+			if (name === "active" || REOPEN_ATTRIBUTES.includes(name) || !this._open) return this._sync(REOPEN_ATTRIBUTES.includes(name));
+			if (name === "text") return this._handle ? this._handle.update(this._text()) : Loader.update(this._text(), this._target);
+			const style = { [STYLE_ATTRIBUTES[name]]: newValue === null ? null : readValue(newValue) };
+			if (this._handle) this._handle.setStyle(style);
+			else Loader.setStyle(style, this._target);
+		}
+
+		// Sets the element's own display, unless the page gave it one.
+		_display(value) {
+			if (this._ownDisplay === undefined) this._ownDisplay = !this.style.display;
+			if (this._ownDisplay) this.style.display = value;
 		}
 
 		_text() {
@@ -91,20 +106,39 @@ function createElementClass(Base) {
 			const on = this.isConnected && this.active;
 			if (this._open && (!on || reopen)) this._close();
 			if (!on || this._open) return;
+			const inline = isOn(this, "inline");
+			if (inline) this._display("contents");
 			const target = isOn(this, "fullscreen") ? null : this.parentElement;
 			const options = Object.assign(readOptions(this, START_ATTRIBUTES), readOptions(this, STYLE_ATTRIBUTES));
-			options.target = target;
-			if (this.hasAttribute("block-input")) options.blockInput = isOn(this, "block-input");
 			const text = this._text();
 			if (text !== undefined) options.text = text;
-			this._target = target;
 			this._open = true;
+			if (inline) {
+				this._handle = Loader.inline(options);
+				if (this._handle) this.appendChild(this._handle.el);
+				return;
+			}
+			options.target = target;
+			if (this.hasAttribute("block-input")) options.blockInput = isOn(this, "block-input");
+			if (isOn(this, "cancelable")) {
+				options.onCancel = () => {
+					this.active = false;
+					this.dispatchEvent(new (this.ownerDocument.defaultView.CustomEvent)("cancel", { bubbles: true }));
+				};
+			}
+			this._target = target;
 			Loader.start(options);
 		}
 
 		_close() {
 			if (!this._open) return;
 			this._open = false;
+			this._display("none");
+			if (this._handle) {
+				this._handle.remove();
+				this._handle = null;
+				return;
+			}
 			Loader.close(this._target);
 			this._target = null;
 		}

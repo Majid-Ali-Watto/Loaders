@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/circle-loader)](#license)
 [![live demo](https://img.shields.io/badge/demo-live-3b82f6)](https://majid-ali-watto.github.io/Loaders/demo/)
 
-**A lightweight JavaScript loading spinner library: 50 circular CSS loaders with one small API.** Show a loading overlay while data loads, over the whole page or inside one element, with an optional progress bar. No dependencies, SSR-safe, TypeScript types included. Works with React, Next.js, Vue, Nuxt, Angular, Svelte and plain JavaScript, or as a `<circle-loader>` web component.
+**A lightweight JavaScript loading spinner library: 50 circular CSS loaders with one small API.** Show a loading overlay while data loads, over the whole page or inside one element, with optional progress: a bar, or a percentage inside the spinner. No dependencies, SSR-safe, TypeScript types included. Works with React, Next.js, Vue, Nuxt, Angular, Svelte and plain JavaScript, or as a `<circle-loader>` web component.
 
 **[Try the live playground →](https://majid-ali-watto.github.io/Loaders/demo/)** Pick a spinner, colors and text, then copy the code.
 
@@ -38,11 +38,14 @@ await Loader.wrap(fetch("/api/users"), { variant: arc, color: "#10b981" }, "Load
 - **Overlapping requests just work:** calls are counted, so one request finishing doesn't hide another's loader.
 - **Small and tree-shakable:** about 6 KB gzipped for the core plus one variant. Unused variants are left out of your bundle.
 - **Safe for server rendering:** importing it never touches the page.
-- **Progress:** show a bar and a percentage with `Loader.progress(42)`.
+- **Progress:** show a percentage under the spinner, inside it, or with a ring that fills up, with any of the 50 variants: `Loader.progress(42)`.
 - **Accessible:** announced to screen readers, keyboard focus can't reach the page behind it, and slower for users who prefer reduced motion.
 - **Works with a strict Content-Security-Policy:** pass a `nonce`, or it uses your page's.
+- **Inline spinners:** `Loader.inline()` gives a small spinner for a button or a line of text, with no overlay.
+- **Cancel and fade:** an optional Cancel button (and the Escape key), and a fade in and out.
+- **Your own content in the middle:** a logo, an icon or an emoji inside the spinner.
 - **A `<circle-loader>` element** for declarative use in any framework or plain HTML.
-- **TypeScript types included.**
+- **TypeScript types included**, for every entry point, with nothing to install or configure. See [TypeScript](#typescript).
 
 Try every option in the [live playground](https://majid-ali-watto.github.io/Loaders/demo/), in a light or dark theme. To run it locally, use `npm run demo` in this repository.
 
@@ -60,11 +63,14 @@ Try every option in the [live playground](https://majid-ali-watto.github.io/Load
 - [Speed](#speed)
 - [Changing the look while it's showing](#changing-the-look-while-its-showing)
 - [Progress](#progress)
+- [Inline spinners: buttons and text](#inline-spinners-buttons-and-text)
+- [Content, fade and cancel](#content-fade-and-cancel)
 - [Smaller bundles](#smaller-bundles-import-only-what-you-need)
 - [Upgrading from 1.x](#upgrading-from-1x)
 - [Customizing with CSS](#customizing-with-css)
 - [Frameworks: React, Next.js, Vue, Nuxt](#frameworks)
 - [The `<circle-loader>` element](#the-circle-loader-element)
+- [TypeScript](#typescript)
 - [Accessibility](#accessibility)
 - [Content-Security-Policy](#content-security-policy)
 - [Development](#development)
@@ -72,14 +78,21 @@ Try every option in the [live playground](https://majid-ali-watto.github.io/Load
 
 ## Install
 
+It has no dependencies, so it installs the same way with any package manager:
+
 ```bash
 npm install circle-loader
+yarn add circle-loader
+pnpm add circle-loader
+bun add circle-loader
 ```
+
+Deno: `deno add npm:circle-loader`. The imports in this README are the same everywhere: ES modules and CommonJS (`require`) both work, and the TypeScript types are included, so there is nothing to set up for yarn (including Plug'n'Play), pnpm's strict `node_modules` or Bun.
 
 Or without a build step, from a CDN. Always pin the exact version:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.1/dist/circle-loader.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.1.0/dist/circle-loader.min.js" crossorigin="anonymous"></script>
 <script>
 	const { Loader } = CircleLoader;
 	Loader.start();
@@ -89,11 +102,11 @@ Or without a build step, from a CDN. Always pin the exact version:
 **Security:** an unpinned URL (`circle-loader` or `circle-loader@1`) runs whatever version is newest, on your page, without you seeing it. For production, also add [Subresource Integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity), so the browser refuses a file that was changed. jsDelivr shows the `integrity` value on the file's page, or work it out yourself:
 
 ```bash
-curl -s https://cdn.jsdelivr.net/npm/circle-loader@2.0.1/dist/circle-loader.min.js | openssl dgst -sha384 -binary | openssl base64 -A
+curl -s https://cdn.jsdelivr.net/npm/circle-loader@2.1.0/dist/circle-loader.min.js | openssl dgst -sha384 -binary | openssl base64 -A
 ```
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.1/dist/circle-loader.min.js" integrity="sha384-<the value>" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.1.0/dist/circle-loader.min.js" integrity="sha384-<the value>" crossorigin="anonymous"></script>
 ```
 
 Releases are published from GitHub Actions with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), so you can check a version was built from this repository: `npm audit signatures`.
@@ -101,8 +114,8 @@ Releases are published from GitHub Actions with [npm provenance](https://docs.np
 That script has all 50 variants (about 11 KB gzipped). For less, load the core (about 5.5 KB) and only the variants you use (about 0.6 KB each), after it:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.1/dist/circle-loader.core.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.1/dist/variants/dots.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.1.0/dist/circle-loader.core.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.1.0/dist/variants/dots.min.js" crossorigin="anonymous"></script>
 ```
 
 `circle-loader.element.min.js` is the full script plus the [`<circle-loader>` element](#the-circle-loader-element).
@@ -249,7 +262,9 @@ Pass these to `start()`, `wrap()` or `configure()`:
 | `thickness` | `number \| string` | Line width of ring-style variants. A number means pixels. |
 | `textSize` | `number \| string` | Text font size. A number means pixels. Default `18`. |
 | `zIndex` | `number \| string` | Stacking order of the overlay. Default `1000`, or `10` inside a `target`. |
-| `progress` | `number \| null` | 0 to 100: shows a bar and a percentage under the text. See [Progress](#progress). |
+| `progress` | `number \| null` | 0 to 100: shows the percentage. See [Progress](#progress). |
+| `progressStyle` | `string` | Where the progress shows: `bar` (default), `inside`, `ring` or `ring-only`. See [Progress](#progress). |
+| `progressFormat` | `(value) => string` | Text of the percentage, e.g. `(v) => v + " of 120 MB"`. Default `"42%"`. |
 | `background` | `string` | `dark` (default), `light`, `dim`, `blur`, `transparent`, or any CSS color. See [Background](#background). |
 | `speed` | `string \| number` | `slow`, `normal` (default), `fast`, or a multiplier such as `1.5`. See [Speed](#speed). |
 | `target` | `Element \| string` | Show the loader inside this element (or CSS selector) instead of over the whole page. |
@@ -258,6 +273,10 @@ Pass these to `start()`, `wrap()` or `configure()`:
 | `minDuration` | `number` (ms) | Once shown, keep it visible at least this long. |
 | `blockInput` | `boolean` | Make the content behind the overlay `inert`, so keyboard focus and screen readers can't reach it. Default `true`. See [Accessibility](#accessibility). |
 | `nonce` | `string` | Nonce for the `<style>` tags the package adds. See [Content-Security-Policy](#content-security-policy). |
+| `content` | `string \| Element \| function` | Text, an emoji, an `<img>` or an `<svg>` in the middle of the spinner. See [Content, fade and cancel](#content-fade-and-cancel). |
+| `fade` | `number` | Fade the overlay in and out over this many milliseconds. Default `0` (no fade). |
+| `onCancel` | `function` | Shows a Cancel button and cancels on Escape: closes the loader, then calls this. |
+| `cancelText` | `string` | Text of the Cancel button. Default `Cancel`. |
 | `loadingOverlayStyles` | object | Inline styles for the overlay. See [Style objects](#style-objects). |
 | `loadingSpinnerStyles` | object | Inline styles for the spinner. |
 | `loadingTextStyles` | object | Inline styles for the text. |
@@ -271,6 +290,7 @@ Pass these to `start()`, `wrap()` or `configure()`:
 | `Loader.wrap(promiseOrFn, text?, options?)` | Show the loader while it runs, then close it, even if it throws. Returns the result. |
 | `Loader.update(text, target?)` | Change the text of an open loader. Takes the same values as `text`. `update()` brings back the default text. |
 | `Loader.progress(value, target?)` | Show progress (0 to 100) on an open loader. `null` hides it. |
+| `Loader.inline(options?)` | A small spinner for a button or a line of text. Returns `{ el, progress, update, setStyle, remove }`. See [Inline spinners](#inline-spinners-buttons-and-text). |
 | `Loader.setStyle(style, target?)` | Change the look of an open loader. See [Changing the look](#changing-the-look-while-its-showing). |
 | `Loader.configure(config)` | Set defaults and presets for every later call. See [Set your defaults once](#set-your-defaults-once). |
 | `Loader.getConfig()` | The current defaults and presets. |
@@ -474,7 +494,7 @@ It works for every variant. An invalid speed (0, negative, an unknown name) logs
 |---|---|
 | Colors | `color`, `secondaryColor`, `trackColor`, `textColor` |
 | Sizes | `size`, `thickness`, `textSize` |
-| Look | `variant`, `speed`, `background`, `zIndex`, `progress`, `preset` |
+| Look | `variant`, `speed`, `background`, `zIndex`, `progress`, `progressStyle`, `progressFormat`, `preset` |
 
 ```javascript
 Loader.start({ variant: "ring", color: "#3b82f6" }, "Uploading");
@@ -493,15 +513,77 @@ Loader.setStyle({ color: "orange" }, "#chart");       // a loader inside an elem
 
 ## Progress
 
-For uploads and other work with a known size, show a bar and a percentage under the text:
+For uploads and other work with a known size, pass `progress` (0 to 100) and update it with `Loader.progress()`:
 
 ```javascript
-Loader.start("Uploading", { progress: 0 });
+Loader.start("Uploading", { progress: 0, progressStyle: "inside" });
 upload.onprogress = (e) => Loader.progress((e.loaded / e.total) * 100);
 upload.onload = () => Loader.close();
 ```
 
-Values are clamped to 0 to 100. `Loader.progress(null)` hides the bar. Screen readers get it as a `progressbar`. The bar uses `color` and `trackColor`, and `--circle-loader-progress` holds the value for your own CSS.
+`progressStyle` picks where it shows. All of them work with every variant:
+
+| `progressStyle` | Looks like |
+|---|---|
+| `"bar"` (default) | A bar and the percentage under the text. |
+| `"inside"` | The percentage centered in the spinner, which keeps spinning. |
+| `"ring"` | Like `inside`, plus a ring around the spinner that fills up clockwise from the top. |
+| `"ring-only"` | The ring and the percentage, without the spinning spinner (it still spins until the first value). |
+
+Values are clamped to 0 to 100. `Loader.progress(null)` hides it (and the spinner goes back to normal). Screen readers get it as a `progressbar`. The bar and the ring use `color` and `trackColor`.
+
+- **Your own text:** `progressFormat: (v) => Math.round(v * 1.2) + " of 120 MB"` changes the label (the value stays 0 to 100). It is also read out to screen readers.
+- **Size:** `inside` needs room for the text: use `size` 40 or more. The text is 26% of `size`; set `--circle-loader-progress-size` (CSS) to change it, and `--circle-loader-progress-width` for the ring's line width (default 8% of `size`).
+- **Your own CSS:** `--circle-loader-progress` holds the value (0 to 100) on the overlay.
+- **Change it while open:** `Loader.setStyle({ progressStyle: "ring" })`.
+
+## Inline spinners: buttons and text
+
+`Loader.inline()` makes a small spinner you put anywhere, with no overlay and nothing blocked. It takes the style options of `start()` and returns a handle:
+
+```javascript
+const spinner = Loader.inline({ variant: "ring", color: "currentColor" });
+button.prepend(spinner.el);
+button.disabled = true;
+
+// ...when done
+spinner.remove();
+button.disabled = false;
+```
+
+| Handle | |
+|---|---|
+| `el` | The spinner element. Put it in the page yourself. |
+| `progress(value)` | Set the progress (0 to 100), or `null` to hide it. |
+| `update(text)` | Text next to the spinner. `""`, `false` or `null` removes it. |
+| `setStyle(style)` | The same as [`Loader.setStyle()`](#changing-the-look-while-its-showing). |
+| `remove()` | Take it out of the page. |
+
+All of them but `el` and `remove()` can be chained. Inline spinners differ from the overlay in a few ways: the size is 20 (pass `size`), there is no text unless you pass one, and progress shows `inside` by default. They ignore the `size`, `thickness`, `textSize` and `text` set with `Loader.configure()`, which are meant for the overlay; the other defaults and presets apply. Use `color: "currentColor"` to match the button's text. In a markup-driven app, use `<circle-loader active inline>` (see [Attributes](#attributes)).
+
+## Content, fade and cancel
+
+**Content in the middle.** `content` puts text, an emoji or an image in the center of the spinner, with any variant. Pass an element, or a function that returns one (a function gives each loader its own copy, since an element can only be in one place). Images and icons are scaled to fit:
+
+```javascript
+Loader.start({ variant: "orbit", content: "🚀" });
+Loader.start({ variant: "ring", content: () => logo.cloneNode(true) });
+```
+
+The content takes the middle, so the percentage isn't drawn there: the `ring` shows the progress, or use `progressStyle: "bar"` for the number.
+
+**Fade.** `fade: 200` fades the overlay in and out. It is off by default, so loaders appear and disappear at once. Users who prefer reduced motion get a near-instant fade. `Loader.forceClose()` always removes the loader immediately.
+
+**Cancel.** `onCancel` shows a Cancel button (`cancelText` changes its label) and also cancels on the Escape key, for the loader opened last. Cancelling closes the loader whatever its call count, then calls your function: use it to abort the request.
+
+```javascript
+const controller = new AbortController();
+Loader.start("Uploading", {
+	onCancel: () => controller.abort(),
+	cancelText: "Stop upload",
+	fade: 150
+});
+```
 
 ## Smaller bundles: import only what you need
 
@@ -602,6 +684,10 @@ Set these in your own CSS to style every loader in your app. The matching option
 | `.loading-overlay` | The overlay. `.loading-overlay--scoped` when inside a `target`, `.loading-overlay--light` etc. for backgrounds. |
 | `.loading-spinner` and `.loading-spinner--<variant>` | The spinner, e.g. `.loading-spinner--arc` |
 | `.loading-text` | The text |
+| `.loading-stage` | Wraps the spinner when there is progress inside it, or `content` (`.loading-stage--ring`, `.loading-stage--solo`) |
+| `.loading-progress-inside`, `.loading-content` | The percentage and the content, in the middle of the spinner |
+| `.loading-cancel` | The Cancel button |
+| `.loading-inline` | An inline spinner |
 
 Moving parts you can target:
 
@@ -724,7 +810,7 @@ It's the same loader as `Loader.start()`, so `Loader.configure()` defaults and p
 ### Plain HTML
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.1/dist/circle-loader.element.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.1.0/dist/circle-loader.element.min.js" crossorigin="anonymous"></script>
 
 <div class="card">
 	<circle-loader active variant="dots" text="Saving..."></circle-loader>
@@ -834,10 +920,31 @@ export class ProfileComponent {
 | `variant`, `background`, `speed` | same names | Updates |
 | `color`, `secondary-color`, `track-color`, `text-color` | `color`, `secondaryColor`, `trackColor`, `textColor` | Updates |
 | `size`, `thickness`, `text-size`, `z-index` | `size`, `thickness`, `textSize`, `zIndex` (numbers are pixels) | Updates |
-| `progress` | `progress` (0 to 100) | Updates |
-| `preset`, `text-interval`, `delay`, `min-duration`, `nonce` | `preset`, `textInterval`, `delay`, `minDuration`, `nonce` | Read when it opens |
+| `progress`, `progress-style` | `progress` (0 to 100), `progressStyle` (`bar`, `inside`, `ring`, `ring-only`) | Updates |
+| `inline` | draws a small spinner in place (a button, a line of text) instead of covering the parent | Reopens |
+| `cancelable` | shows a Cancel button (and Escape): clicking it turns `active` off and fires a `cancel` event | Reopens |
+| `preset`, `text-interval`, `delay`, `min-duration`, `fade`, `cancel-text`, `nonce` | `preset`, `textInterval`, `delay`, `minDuration`, `fade`, `cancelText`, `nonce` | Read when it opens |
 
 Boolean attributes are on when present, and off when absent or `"false"`, so frameworks can bind `true`/`false` directly. `defineElement("my-loader")` (from `circle-loader/element`) defines it under another name.
+
+## TypeScript
+
+The types ship with the package (no `@types/` package) and cover every entry: `circle-loader`, `/all`, `/core`, `/variants` and `/element`. They work with `strict` and without `skipLibCheck`, and with every module resolution: `bundler`, `node16`, `nodenext` and, on TypeScript 5 and older, `node10`. They are checked against TypeScript 5.9 and 7 on every build.
+
+```typescript
+import { Loader } from "circle-loader/all";
+import type { LoaderOptions, LoaderInline, LoaderVariantDefinition } from "circle-loader/all";
+
+const upload: LoaderOptions = { variant: "ring", progressStyle: "ring", progressFormat: (v) => `${Math.round(v)}%` };
+Loader.start("Uploading", upload);
+
+const spinner: LoaderInline | null = Loader.inline({ variant: "dots" }); // null without a DOM (server)
+spinner?.update("Saving").progress(40);
+```
+
+- **Mistakes are errors:** `progressStyle: "square"`, `progress: "10"` or an option that doesn't exist fail to compile. `variant` also takes your own variant objects, and any string once you registered a variant under that name.
+- **The element is typed:** `document.querySelector("circle-loader")` is a `CircleLoaderElement` (with `active`), and in React's JSX its attributes are checked too. Without React installed nothing changes.
+- **Other types:** `LoaderStyleOptions` (for `setStyle()`), `LoaderConfig` and `LoaderDefaults` (for `configure()`), `LoaderProgressStyle`, `LoaderBackground`, `LoaderSpeed`, `LoaderText` and `LoaderTarget`.
 
 ## Accessibility
 
@@ -864,6 +971,8 @@ npm run build       # builds dist/ and the types
 npm run demo        # builds and serves the playground at http://localhost:5173/demo/
 npm run docs:svgs   # regenerates the variant previews in docs/variants/
 ```
+
+The scripts only call `node`, so `yarn test`, `pnpm test` and `bun run test` work the same (Node.js must be installed). `package-lock.json` is the lockfile CI installs from, so use npm to add or update a dependency. `.npmrc` turns off dependencies' install scripts: npm and pnpm read it, so with Yarn Berry set `enableScripts: false` in `.yarnrc.yml`, and Bun doesn't run them unless a package is in `trustedDependencies`.
 
 The source is in `src/`: `core.js` (the Loader), `variants.js` (one export per variant), `all.js` (the Loader with every variant registered), `element.js` (the `<circle-loader>` element) and `styles/` (core CSS plus one file per variant). Types are in `types/`. The playground is `demo/index.html`, a single file with no build step.
 

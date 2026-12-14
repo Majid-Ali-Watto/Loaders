@@ -1,6 +1,6 @@
 {
 	"name": "circle-loader",
-	"version": "2.0.1",
+	"version": "2.1.0",
 	"description": "50 circular loading spinners with one small API. Show a loader over the page or inside an element, with colors, sizes, text, backgrounds and presets. No dependencies, tree-shakable, SSR-safe, TypeScript types. Works with React, Vue, Angular, Svelte, Next.js, Nuxt and plain JavaScript.",
 	"main": "dist/core.js",
 	"module": "dist/core.mjs",
@@ -94,11 +94,11 @@
 		"package.json"
 	],
 	"scripts": {
-		"build": "node scripts/clean.js && rollup -c rollup.config.mjs && node scripts/copy-types.js",
-		"test": "npm run build && node --test test/*.test.js",
-		"prepublishOnly": "npm test",
-		"demo": "npm run build && node scripts/demo.js",
-		"docs:svgs": "npm run build && node scripts/variant-svgs.js"
+		"build": "node scripts/build.js",
+		"test": "node scripts/build.js && node --test test/*.test.js",
+		"prepublishOnly": "node scripts/build.js && node --test test/*.test.js",
+		"demo": "node scripts/build.js && node scripts/demo.js",
+		"docs:svgs": "node scripts/build.js && node scripts/variant-svgs.js"
 	},
 	"keywords": [
 		"loader",
@@ -145,6 +145,7 @@
 		"@rollup/plugin-node-resolve": "^16.0.3",
 		"jsdom": "^31.0.1",
 		"lightningcss": "^1.33.0",
-		"rollup": "^4.69.2"
+		"rollup": "^4.69.2",
+		"typescript": "^5.9.3"
 	}
 }
