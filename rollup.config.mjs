@@ -1,6 +1,5 @@
 import resolve from "@rollup/plugin-node-resolve"; // Allows Rollup to find and bundle external modules from `node_modules`
 import commonjs from "@rollup/plugin-commonjs"; // Converts CommonJS modules to ES6 so they can be included in the Rollup bundle
-import terser from "@rollup/plugin-terser"; // Minifies the output bundle to reduce file size
 import { transform as minifyCss } from "lightningcss"; // Minifies the CSS
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,21 +8,23 @@ const variantsFile = fileURLToPath(new URL("src/variants.js", import.meta.url));
 // Every variant export except allVariants, for the per-variant CDN scripts.
 const variantNames = Array.from(readFileSync(variantsFile, "utf8").matchAll(/^export const (\w+) = \{/gm), (m) => m[1]);
 
-// `import css from "./x.css"` gives the CSS as a minified string. The code adds it to the page only when needed.
+// `import css from "./x.css"` gives the CSS as a string, one array item per line so the bundle stays readable.
+// The code adds it to the page only when needed.
 const cssString = () => ({
 	name: "css-string",
 	transform(code, id) {
 		if (!id.endsWith(".css")) return null;
-		const { code: minified } = minifyCss({ filename: id, code: Buffer.from(code), minify: true });
-		return { code: `export default ${JSON.stringify(minified.toString())};`, map: { mappings: "" } };
+		const { code: formatted } = minifyCss({ filename: id, code: Buffer.from(code), minify: false });
+		const lines = formatted.toString().split("\n").map((line) => `\t${JSON.stringify(line)}`);
+		return { code: `export default [\n${lines.join(",\n")}\n].join("\\n");`, map: { mappings: "" } };
 	}
 });
 
+// The published files are not minified: Socket and other scanners flag minified packages, and readable code is easier to audit.
 const plugins = () => [
 	resolve(),
 	commonjs(),
-	cssString(),
-	terser()
+	cssString()
 ];
 
 export default [
