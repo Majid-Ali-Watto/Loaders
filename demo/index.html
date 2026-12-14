@@ -637,7 +637,7 @@
 		const LOCAL = "../dist/circle-loader.min.js?v=" + Date.now();
 		// An exact version, never a range: a range would run any newer release here without review.
 		// Update it on each release.
-		const CDN_VERSION = "2.0.0";
+		const CDN_VERSION = "2.0.1";
 		const CDN = `https://cdn.jsdelivr.net/npm/circle-loader@${CDN_VERSION}/dist/circle-loader.min.js`;
 
 		function loadScript(src, onload, onerror) {
@@ -913,7 +913,7 @@
 				once: "Set your look once with Loader.configure(); each call only passes what's different. Safe in Next.js and Nuxt too.",
 				react: "Same in Next.js: put it in a Client Component (\"use client\").",
 				vue: "Same in Nuxt. Call Loader in handlers or onMounted, not at the top of <script setup>.",
-				cdn: "No build step needed. Pin a version in production, e.g. circle-loader@2.0.0.",
+				cdn: "No build step needed. Pin a version in production, e.g. circle-loader@2.0.1.",
 				small: "Only the core and the spinner you use end up in your bundle: under 5 KB gzipped."
 			};
 
