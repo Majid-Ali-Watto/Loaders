@@ -534,7 +534,7 @@ Loader.start({ variant: "arc" });  // then use it by name anywhere
 A variant is a plain object, so you can make your own:
 
 ```javascript
-import { Loader } from "circle-loader/core";
+import { Loader } from "circle-loader";
 
 const heartbeat = {
 	name: "heartbeat",        // class: loading-spinner--heartbeat
@@ -865,7 +865,7 @@ npm run demo        # builds and serves the playground at http://localhost:5173/
 npm run docs:svgs   # regenerates the variant previews in docs/variants/
 ```
 
-The source is in `src/`: `core.js` (the Loader), `variants.js` (one export per variant), `element.js` (the `<circle-loader>` element) and `styles/` (core CSS plus one file per variant). Types are in `types/`. The playground is `demo/index.html`, a single file with no build step.
+The source is in `src/`: `core.js` (the Loader), `variants.js` (one export per variant), `all.js` (the Loader with every variant registered), `element.js` (the `<circle-loader>` element) and `styles/` (core CSS plus one file per variant). Types are in `types/`. The playground is `demo/index.html`, a single file with no build step.
 
 ## Author
 
