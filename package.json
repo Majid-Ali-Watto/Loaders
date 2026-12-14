@@ -1,14 +1,17 @@
 {
 	"name": "circle-loader",
-	"version": "1.1.2",
+	"version": "2.0.0",
 	"description": "50 circular loading spinners with one small API. Show a loader over the page or inside an element, with colors, sizes, text, backgrounds and presets. No dependencies, tree-shakable, SSR-safe, TypeScript types. Works with React, Vue, Angular, Svelte, Next.js, Nuxt and plain JavaScript.",
-	"main": "dist/bundle.js",
-	"module": "dist/bundle.mjs",
+	"main": "dist/core.js",
+	"module": "dist/core.mjs",
 	"types": "types/index.d.ts",
 	"typesVersions": {
 		"*": {
 			"core": [
 				"types/core.d.ts"
+			],
+			"all": [
+				"types/all.d.ts"
 			],
 			"variants": [
 				"types/variants.d.ts"
@@ -24,11 +27,21 @@
 		".": {
 			"import": {
 				"types": "./types/index.d.mts",
-				"default": "./dist/bundle.mjs"
+				"default": "./dist/core.mjs"
 			},
 			"require": {
 				"types": "./types/index.d.ts",
-				"default": "./dist/bundle.js"
+				"default": "./dist/core.js"
+			}
+		},
+		"./all": {
+			"import": {
+				"types": "./types/all.d.mts",
+				"default": "./dist/all.mjs"
+			},
+			"require": {
+				"types": "./types/all.d.ts",
+				"default": "./dist/all.js"
 			}
 		},
 		"./core": {
@@ -65,8 +78,8 @@
 		"./package.json": "./package.json"
 	},
 	"sideEffects": [
-		"./dist/bundle.js",
-		"./dist/bundle.mjs",
+		"./dist/all.js",
+		"./dist/all.mjs",
 		"./dist/circle-loader.min.js",
 		"./dist/circle-loader.element.min.js",
 		"./dist/circle-loader.core.min.js",

@@ -7,7 +7,7 @@ const dom = new JSDOM("<!doctype html><html><head></head><body><button id='btn'>
 global.window = dom.window;
 global.document = dom.window.document;
 
-const { Loader } = require("../dist/bundle.js");
+const { Loader } = require("../dist/all.js");
 
 const overlay = () => document.querySelector(".loading-overlay");
 const quiet = (fn) => {
@@ -32,7 +32,7 @@ test("zIndex sets the z-index variable and setStyle can change it", () => {
 	assert.equal(overlay().style.getPropertyValue("--circle-loader-z-index"), "5000");
 	Loader.setStyle({ zIndex: null });
 	assert.equal(overlay().style.getPropertyValue("--circle-loader-z-index"), "");
-	assert.match(document.getElementById("circle-loader-core").textContent, /z-index: var\(--circle-loader-z-index, 1000\)/);
+	assert.match(document.getElementById("circle-loader-core").textContent, /z-index:var\(--circle-loader-z-index,1000\)/);
 });
 
 test("progress shows a progressbar, updates, clamps and hides", () => {

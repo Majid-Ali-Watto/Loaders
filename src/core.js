@@ -99,7 +99,7 @@ function resolveVariant(variant) {
 	if (found) return found;
 	const hint =
 		registry.size === 1
-			? ' With "circle-loader/core", import the variant from "circle-loader/variants" and pass it as the variant option or to Loader.register().'
+			? ' Import the variant from "circle-loader/variants" and pass it as the variant option or to Loader.register(), or import "circle-loader/all" to register every variant.'
 			: "";
 	console.warn(`[circle-loader] Unknown variant "${variant}".${hint} Available: ${Array.from(registry.keys()).join(", ")}.`);
 	return circle;

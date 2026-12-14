@@ -7,7 +7,7 @@
 //
 // While `active`, the loader covers the element's parent (or the whole screen with `fullscreen`).
 // Removing `active` or removing the element closes it. Importing this file defines the element.
-import { Loader } from "./index.js";
+import { Loader } from "./all.js";
 
 // Attribute -> option. Changing one of these on an open loader updates it in place.
 const STYLE_ATTRIBUTES = {

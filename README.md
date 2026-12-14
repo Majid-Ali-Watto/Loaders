@@ -23,8 +23,9 @@
 
 ```javascript
 import { Loader } from "circle-loader";
+import { arc } from "circle-loader/variants";
 
-await Loader.wrap(fetch("/api/users"), { variant: "arc", color: "#10b981" }, "Loading users");
+await Loader.wrap(fetch("/api/users"), { variant: arc, color: "#10b981" }, "Loading users");
 ```
 
 ## Features
@@ -60,6 +61,7 @@ Try every option in the [live playground](https://majid-ali-watto.github.io/Load
 - [Changing the look while it's showing](#changing-the-look-while-its-showing)
 - [Progress](#progress)
 - [Smaller bundles](#smaller-bundles-import-only-what-you-need)
+- [Upgrading from 1.x](#upgrading-from-1x)
 - [Customizing with CSS](#customizing-with-css)
 - [Frameworks: React, Next.js, Vue, Nuxt](#frameworks)
 - [The `<circle-loader>` element](#the-circle-loader-element)
@@ -77,7 +79,7 @@ npm install circle-loader
 Or without a build step, from a CDN. Always pin the exact version:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@1.1.2/dist/circle-loader.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.0/dist/circle-loader.min.js" crossorigin="anonymous"></script>
 <script>
 	const { Loader } = CircleLoader;
 	Loader.start();
@@ -87,20 +89,20 @@ Or without a build step, from a CDN. Always pin the exact version:
 **Security:** an unpinned URL (`circle-loader` or `circle-loader@1`) runs whatever version is newest, on your page, without you seeing it. For production, also add [Subresource Integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity), so the browser refuses a file that was changed. jsDelivr shows the `integrity` value on the file's page, or work it out yourself:
 
 ```bash
-curl -s https://cdn.jsdelivr.net/npm/circle-loader@1.1.2/dist/circle-loader.min.js | openssl dgst -sha384 -binary | openssl base64 -A
+curl -s https://cdn.jsdelivr.net/npm/circle-loader@2.0.0/dist/circle-loader.min.js | openssl dgst -sha384 -binary | openssl base64 -A
 ```
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@1.1.2/dist/circle-loader.min.js" integrity="sha384-<the value>" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.0/dist/circle-loader.min.js" integrity="sha384-<the value>" crossorigin="anonymous"></script>
 ```
 
 Releases are published from GitHub Actions with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), so you can check a version was built from this repository: `npm audit signatures`.
 
-That script has all 50 variants (about 10 KB gzipped). For less, load the core (about 5.5 KB) and only the variants you use (about 0.6 KB each), after it:
+That script has all 50 variants (about 11 KB gzipped). For less, load the core (about 5.5 KB) and only the variants you use (about 0.6 KB each), after it:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@1.1.2/dist/circle-loader.core.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@1.1.2/dist/variants/dots.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.0/dist/circle-loader.core.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.0/dist/variants/dots.min.js" crossorigin="anonymous"></script>
 ```
 
 `circle-loader.element.min.js` is the full script plus the [`<circle-loader>` element](#the-circle-loader-element).
@@ -123,7 +125,7 @@ const users = await Loader.wrap(fetch("/api/users").then((r) => r.json()), "Load
 
 await Loader.wrap(async () => {
 	await saveForm();
-}, { variant: "dots" });
+}, { variant: "dots" }); // by name: needs "circle-loader/all", or a registered variant
 ```
 
 **Inside one element** instead of the whole page:
@@ -164,7 +166,7 @@ Call `Loader.configure()` once when your app starts. Every `start()` and `wrap()
 
 ```javascript
 // main.js (or wherever your app starts)
-import { Loader } from "circle-loader";
+import { Loader } from "circle-loader/all";
 
 Loader.configure({
 	variant: "arc",
@@ -228,7 +230,7 @@ Loader.getConfig(); // { variant: "arc", color: "#f43f5e", presets: { save: {...
 
 - New settings apply to loaders started afterwards. An open loader keeps its look; use `setStyle` to change it.
 - `configure()` doesn't touch the page, so it's safe during server rendering in Next.js and Nuxt.
-- With `circle-loader/core`, pass variant objects: `Loader.configure({ variant: arc })`, in presets too.
+- With `circle-loader`, pass variant objects (or import `circle-loader/all` to use names): `Loader.configure({ variant: arc })`, in presets too.
 
 ## Options
 
@@ -272,7 +274,7 @@ Pass these to `start()`, `wrap()` or `configure()`:
 | `Loader.setStyle(style, target?)` | Change the look of an open loader. See [Changing the look](#changing-the-look-while-its-showing). |
 | `Loader.configure(config)` | Set defaults and presets for every later call. See [Set your defaults once](#set-your-defaults-once). |
 | `Loader.getConfig()` | The current defaults and presets. |
-| `Loader.register(...variants)` | Make variants usable by name, with `circle-loader/core`. See [Smaller bundles](#smaller-bundles-import-only-what-you-need). |
+| `Loader.register(...variants)` | Make variants usable by name, with `circle-loader`. See [Smaller bundles](#smaller-bundles-import-only-what-you-need). |
 | `Loader.isActive(target?)` | `true` from `start()` until the loader is closed, including while waiting out `delay`. |
 | `Loader.forceClose(target?)` | Remove it immediately, ignoring the count and `minDuration`. With no target, removes every loader. |
 
@@ -335,7 +337,7 @@ Lists for building your own pickers: `Loader.variants` (names), `Loader.backgrou
 | <img src="docs/variants/sun.svg" width="56" height="56" alt="sun loader"> | `sun` | A sun with rays turning and glowing |
 | <img src="docs/variants/fizz.svg" width="56" height="56" alt="fizz loader"> | `fizz` | Bubbles rising inside a ring |
 
-Pick one with `variant`. Without it you get `circle`, or your [`configure()`](#set-your-defaults-once) default:
+Pick one with `variant`. Without it you get `circle`, or your [`configure()`](#set-your-defaults-once) default. A name works once the variant is registered: import `circle-loader/all` (every variant, about 11 KB gzipped), or register only yours, see [Smaller bundles](#smaller-bundles-import-only-what-you-need). The examples in this README use names, so they assume `import { Loader } from "circle-loader/all"`:
 
 ```javascript
 Loader.start({ variant: "dots" });
@@ -503,10 +505,10 @@ Values are clamped to 0 to 100. `Loader.progress(null)` hides the bar. Screen re
 
 ## Smaller bundles: import only what you need
 
-`import { Loader } from "circle-loader"` includes all 50 variants (about 10 KB gzipped). Most apps use one or two. Import the core and only the variants you use, and your bundler (Vite, webpack, Rollup, esbuild, Next.js, Nuxt...) leaves the rest out:
+`import { Loader } from "circle-loader"` gives you the Loader and the default `circle` variant only (about 6 KB gzipped). Import the variants you use from `circle-loader/variants`, and your bundler (Vite, webpack, Rollup, esbuild, Next.js, Nuxt...) leaves the rest out:
 
 ```javascript
-import { Loader } from "circle-loader/core";       // the Loader and the default circle variant
+import { Loader } from "circle-loader";            // the Loader and the default circle variant
 import { dots, arc } from "circle-loader/variants"; // only these two are bundled
 
 Loader.start({ variant: dots });   // pass the variant itself...
@@ -516,15 +518,15 @@ Loader.start({ variant: "arc" });  // then use it by name anywhere
 
 | You import | Bundle size (minified by your bundler, then gzipped, measured with Rollup) |
 |---|---|
-| `circle-loader` (everything) | 9.3 KB |
-| `circle-loader/core` only | 4.3 KB |
-| core + `dots` | 4.6 KB |
-| core + `dots`, `arc`, `ring` | 4.9 KB |
+| `circle-loader` (the Loader and `circle`) | 5.8 KB |
+| `circle-loader` + `dots` | 6.1 KB |
+| `circle-loader` + `dots`, `arc`, `ring` | 6.4 KB |
+| `circle-loader/all` (every variant, usable by name) | 11.2 KB |
 
 - Each variant is its own export, with its CSS inside it. Variants you don't import are dropped, CSS included.
 - **CSS is added on first use, not on import:** the core CSS when the first loader shows, and each variant's CSS when that variant first shows. Importing never changes the page.
-- With `circle-loader/core`, a variant name that isn't registered logs a warning and falls back to `circle`.
-- `circle-loader`, `circle-loader/core` and `circle-loader/variants` all share one `Loader`, so mixing them is fine.
+- With `circle-loader`, a variant name that isn't registered logs a warning and falls back to `circle`. To use every variant by name, import `circle-loader/all` instead.
+- `circle-loader` (same as `circle-loader/core`), `circle-loader/all` and `circle-loader/variants` all share one `Loader`, so mixing them is fine.
 - `allVariants` from `circle-loader/variants` lists every built-in variant, but importing it keeps them all in your bundle.
 
 ### Your own variants
@@ -552,6 +554,18 @@ Loader.start({ variant: heartbeat, color: "crimson", speed: "fast" });
 ```
 
 Use the `--circle-loader-*` variables in your CSS, as above, and the `color`, `size` and `speed` options work with your variant too.
+
+## Upgrading from 1.x
+
+2.0 makes the default import small. `import { Loader } from "circle-loader"` used to register all 50 variants; now it has only `circle`, and a variant name that isn't registered falls back to `circle` with a console warning. Nothing else changed. The CDN scripts, `circle-loader/core`, `circle-loader/variants` and `circle-loader/element` work as before.
+
+If you start loaders with a variant name (`variant: "dots"`), change the import once:
+
+```javascript
+import { Loader } from "circle-loader/all"; // every variant, by name (about 11 KB gzipped)
+```
+
+Or keep the bundle small and import only the variants you use (see above). `dist/bundle.*` is now `dist/all.*`; import the package paths, not the files in `dist/`.
 
 ## Customizing with CSS
 
@@ -710,7 +724,7 @@ It's the same loader as `Loader.start()`, so `Loader.configure()` defaults and p
 ### Plain HTML
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/circle-loader@1.1.2/dist/circle-loader.element.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/circle-loader@2.0.0/dist/circle-loader.element.min.js" crossorigin="anonymous"></script>
 
 <div class="card">
 	<circle-loader active variant="dots" text="Saving..."></circle-loader>
