@@ -48,7 +48,8 @@ Tests run against `dist/`, not `src/`, so `npm test` always rebuilds. Each test 
 ## Gotchas (each one has bitten this repo)
 
 - **Changing the shape of the shared state:** bump `STATE_VERSION` in core.js, or an older copy of the package on the same page reads a shape it doesn't know.
-- **The CSS minifier rewrites `0%` as `0`**, which makes a `@property` with `syntax: "<percentage>"` invalid, so the browser drops it silently. Use `<number>` and `calc(var(--x) * 1%)` (see `donut.css`).
+- **Never minify the published files** (no Terser, `minify: true` in `cssString`): Socket flags them ("Minified code"). Also keep URL literals out of `src/` (Socket's "URL strings" alert): the `arc` variant builds its SVG through a `<template>` for that reason, not `createElementNS` with the namespace URL. The `.min.js` CDN names stay for compatibility, but the content is readable.
+- **A CSS minifier (your bundler's) rewrites `0%` as `0`**, which makes a `@property` with `syntax: "<percentage>"` invalid, so the browser drops it silently. Use `<number>` and `calc(var(--x) * 1%)` (see `donut.css`).
 - **Inline `<script>` in `demo/index.html`:** a literal `</script>` inside a JS string ends the script element. Write `<\/script>`.
 - **Keep `variants.js` side-effect free** (plain object exports, no calls at module level) or tree-shaking breaks. Only `dist/bundle.*` and `dist/circle-loader.min.js` are listed in `sideEffects`.
 - **ESM output must stay `.mjs`:** the package has no `"type": "module"`, and older Node versions crash on ESM in `.js`.

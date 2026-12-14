@@ -514,7 +514,7 @@ Loader.register(arc);              // ...or register it once,
 Loader.start({ variant: "arc" });  // then use it by name anywhere
 ```
 
-| You import | Bundle size (minified, gzipped, measured with Rollup) |
+| You import | Bundle size (minified by your bundler, then gzipped, measured with Rollup) |
 |---|---|
 | `circle-loader` (everything) | 9.3 KB |
 | `circle-loader/core` only | 4.3 KB |
