@@ -89,3 +89,8 @@ test("allVariants lists every built-in variant", () => {
 	assert.equal(variants.allVariants.length, 50);
 	assert.equal(variants.allVariants[0], variants.circle);
 });
+
+test('the package root ("circle-loader") is the core, not every variant', () => {
+	assert.equal(require("circle-loader").Loader, Loader);
+	assert.equal(require("circle-loader/core").Loader, Loader);
+});

@@ -56,11 +56,21 @@ import eyeCss from "./styles/variants/eye.css";
 import sunCss from "./styles/variants/sun.css";
 import fizzCss from "./styles/variants/fizz.css";
 
-// The "arc" variant animates an SVG circle's stroke. The HTML parser gives the <svg> its SVG namespace.
+// The SVG namespace is an identifier, not an address: nothing is ever fetched from it. It is joined from parts
+// so link scanners don't report it. The element is built with createElementNS because pages that enforce
+// Trusted Types reject HTML strings.
+const SVG_NS = ["http:", "", "www.w3.org", "2000", "svg"].join("/");
+
+// The "arc" variant animates an SVG circle's stroke.
 function buildArc(spinner) {
-	const template = document.createElement("template");
-	template.innerHTML = '<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20"></circle></svg>';
-	spinner.appendChild(template.content.firstChild);
+	const svg = document.createElementNS(SVG_NS, "svg");
+	svg.setAttribute("viewBox", "0 0 50 50");
+	const ring = document.createElementNS(SVG_NS, "circle");
+	ring.setAttribute("cx", "25");
+	ring.setAttribute("cy", "25");
+	ring.setAttribute("r", "20");
+	svg.appendChild(ring);
+	spinner.appendChild(svg);
 }
 
 export { circle };

@@ -7,7 +7,7 @@ const dom = new JSDOM("<!doctype html><html><head></head><body><div id='box'></d
 global.window = dom.window;
 global.document = dom.window.document;
 
-const { Loader } = require("../dist/bundle.js");
+const { Loader } = require("../dist/all.js");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const overlays = () => document.querySelectorAll(".loading-overlay");
@@ -448,4 +448,8 @@ test("forceClose removes everything", () => {
 	Loader.forceClose();
 	assert.equal(overlays().length, 0);
 	assert.ok(!Loader.isActive());
+});
+
+test('"circle-loader/all" is the full bundle', () => {
+	assert.equal(require("circle-loader/all").Loader, Loader);
 });

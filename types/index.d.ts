@@ -1,4 +1,4 @@
-// Types for "circle-loader": the Loader with every built-in variant registered.
+// Types for "circle-loader": the Loader and the default "circle" variant. Other variants: "circle-loader/variants" or "circle-loader/all".
 export { Loader } from "./core.js";
 export type {
 	LoaderBackground,

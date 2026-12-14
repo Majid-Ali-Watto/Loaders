@@ -7,7 +7,7 @@ const dom = new JSDOM("<!doctype html><html><head></head><body><div id='table'><
 global.window = dom.window;
 global.document = dom.window.document;
 
-const { Loader } = require("../dist/bundle.js");
+const { Loader } = require("../dist/all.js");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const overlay = (sel = "body > .loading-overlay") => document.querySelector(sel);

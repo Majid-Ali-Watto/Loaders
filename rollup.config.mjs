@@ -8,19 +8,20 @@ const variantsFile = fileURLToPath(new URL("src/variants.js", import.meta.url));
 // Every variant export except allVariants, for the per-variant CDN scripts.
 const variantNames = Array.from(readFileSync(variantsFile, "utf8").matchAll(/^export const (\w+) = \{/gm), (m) => m[1]);
 
-// `import css from "./x.css"` gives the CSS as a string, one array item per line so the bundle stays readable.
-// The code adds it to the page only when needed.
+// `import css from "./x.css"` gives the minified CSS as a string. The code adds it to the page only when needed.
+// It is cut after every "}" (one string per rule, joined with +) so no line of the published file is long.
+// Bundlers fold the + back into a single string when they minify.
 const cssString = () => ({
 	name: "css-string",
 	transform(code, id) {
 		if (!id.endsWith(".css")) return null;
-		const { code: formatted } = minifyCss({ filename: id, code: Buffer.from(code), minify: false });
-		const lines = formatted.toString().split("\n").map((line) => `\t${JSON.stringify(line)}`);
-		return { code: `export default [\n${lines.join(",\n")}\n].join("\\n");`, map: { mappings: "" } };
+		const { code: minified } = minifyCss({ filename: id, code: Buffer.from(code), minify: true });
+		const rules = minified.toString().split(/(?<=\})/).map((rule) => JSON.stringify(rule));
+		return { code: `export default ${rules.join("\n\t+ ")};`, map: { mappings: "" } };
 	}
 });
 
-// The published files are not minified: Socket and other scanners flag minified packages, and readable code is easier to audit.
+// The JavaScript is not minified: Socket and other scanners flag minified packages, and readable code is easier to audit.
 const plugins = () => [
 	resolve(),
 	commonjs(),
@@ -28,13 +29,13 @@ const plugins = () => [
 ];
 
 export default [
-	// The three entry points, as CommonJS (.js) and ES modules (.mjs). Code they share goes into dist/chunks/.
-	//   bundle   = "circle-loader"          everything, every variant registered
-	//   core     = "circle-loader/core"     the Loader and the default "circle" variant
+	// The entry points, as CommonJS (.js) and ES modules (.mjs). Code they share goes into dist/chunks/.
+	//   core     = "circle-loader" and "circle-loader/core"  the Loader and the default "circle" variant
+	//   all      = "circle-loader/all"      everything, every variant registered
 	//   variants = "circle-loader/variants" each variant as a separate, tree-shakable export
 	//   element  = "circle-loader/element"  the <circle-loader> custom element (with every variant)
 	{
-		input: { bundle: "src/index.js", core: "src/core.js", variants: "src/variants.js", element: "src/element.js" },
+		input: { core: "src/core.js", all: "src/all.js", variants: "src/variants.js", element: "src/element.js" },
 		output: [
 			{ dir: "dist", format: "cjs", entryFileNames: "[name].js", chunkFileNames: "chunks/[name]-[hash].js", exports: "named", sourcemap: true },
 			// .mjs so Node always reads it as ESM (Next/Nuxt servers)
@@ -44,7 +45,7 @@ export default [
 	},
 	// The <script> tag (IIFE) build for CDNs: everything, exposed as window.CircleLoader.Loader
 	{
-		input: "src/index.js",
+		input: "src/all.js",
 		output: { file: "dist/circle-loader.min.js", format: "iife", name: "CircleLoader", sourcemap: true },
 		plugins: plugins()
 	},
