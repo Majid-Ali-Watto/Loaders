@@ -1,6 +1,6 @@
 // Types for "circle-loader/element": the <circle-loader> custom element, with every built-in variant registered.
 // Importing it defines the element. Attributes: active, fullscreen, text, variant, background, speed, color,
-// secondary-color, track-color, text-color, size, thickness, text-size, z-index, progress, block-input,
+// secondary-color, track-color, text-color, size, thickness, text-size, z-index, progress, progress-style, fade, cancelable, cancel-text, inline, block-input,
 // preset, text-interval, delay, min-duration, nonce.
 import type { LoaderBackground, LoaderSpeed, LoaderVariant } from "./core.js";
 export { Loader } from "./core.js";
@@ -8,7 +8,9 @@ export type {
 	LoaderBackground,
 	LoaderConfig,
 	LoaderDefaults,
+	LoaderInline,
 	LoaderOptions,
+	LoaderProgressStyle,
 	LoaderSpeed,
 	LoaderStyleOptions,
 	LoaderStyles,
@@ -50,8 +52,17 @@ export interface CircleLoaderAttributes {
 	thickness?: number | string;
 	"text-size"?: number | string;
 	"z-index"?: number | string;
-	/** 0 to 100 shows a progress bar. */
+	/** 0 to 100 shows the progress (see `progress-style`). */
 	progress?: number | string;
+	/** Where the progress shows: "bar" (default), "inside" the spinner, or "ring". */
+	"progress-style"?: "bar" | "inside" | "ring" | "ring-only";
+	/** Fade in and out, in milliseconds. */
+	fade?: number | string;
+	/** Shows a Cancel button, and cancels on Escape: the element sets `active` off and fires a `cancel` event. */
+	cancelable?: BooleanAttribute;
+	"cancel-text"?: string;
+	/** Draws a small spinner in place (inside a button or a line of text) instead of covering the parent. */
+	inline?: BooleanAttribute;
 	preset?: string;
 	"text-interval"?: number | string;
 	delay?: number | string;

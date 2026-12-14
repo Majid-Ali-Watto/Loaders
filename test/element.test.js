@@ -55,6 +55,10 @@ test('active="false" counts as off, and attributes update an open loader', () =>
 	assert.equal(overlay().style.getPropertyValue("--circle-loader-color"), "red");
 	el.setAttribute("progress", "30");
 	assert.equal(document.querySelector(".loading-progress").textContent, "30%");
+	el.setAttribute("progress-style", "ring");
+	assert.equal(document.querySelector(".loading-stage--ring .loading-progress-inside").textContent, "30%");
+	el.removeAttribute("progress-style");
+	assert.ok(document.querySelector(".loading-progress"));
 	el.removeAttribute("progress");
 	assert.equal(document.querySelector(".loading-progress"), null);
 });
@@ -65,4 +69,36 @@ test("fullscreen covers the page, and toggling it moves the loader", () => {
 	card.firstElementChild.removeAttribute("fullscreen");
 	assert.equal(document.querySelectorAll(".loading-overlay").length, 1);
 	assert.equal(overlay().parentElement, card);
+});
+
+test("inline draws the spinner in place, updates in place and removes it on close", () => {
+	document.body.innerHTML = "<p id='line'>Saving <circle-loader id='el' active inline variant='dots' text='wait'></circle-loader></p>";
+	const el = document.getElementById("el");
+	assert.equal(el.style.display, "contents");
+	assert.ok(el.querySelector(".loading-inline .loading-spinner--dots"));
+	assert.equal(document.querySelector(".loading-overlay"), null);
+	assert.equal(el.querySelector(".loading-inline-text").textContent, "wait");
+	el.setAttribute("variant", "ring");
+	assert.ok(el.querySelector(".loading-spinner--ring"));
+	el.setAttribute("progress", "40");
+	assert.equal(el.querySelector(".loading-progress-inside").textContent, "40%");
+	el.removeAttribute("inline"); // reopens as an overlay on the parent
+	assert.equal(el.querySelector(".loading-inline"), null);
+	assert.ok(document.querySelector("#line .loading-overlay"));
+	el.removeAttribute("active");
+	assert.equal(document.querySelector(".loading-overlay"), null);
+	assert.equal(el.style.display, "none");
+});
+
+test("cancelable adds a Cancel button: clicking it turns active off and fires a cancel event", () => {
+	document.body.innerHTML = "<div id='box'><circle-loader id='el' active cancelable cancel-text='Stop' fade='0'></circle-loader></div>";
+	const el = document.getElementById("el");
+	let events = 0;
+	el.addEventListener("cancel", () => events++);
+	const button = document.querySelector(".loading-cancel");
+	assert.equal(button.textContent, "Stop");
+	button.click();
+	assert.equal(events, 1);
+	assert.equal(el.active, false);
+	assert.equal(document.querySelector(".loading-overlay"), null);
 });

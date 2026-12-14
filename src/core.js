@@ -25,7 +25,7 @@ export const circle = { name: "circle", css: "" };
 // share their loaders, defaults, presets and variants. Created on first use, so importing has no side effects.
 // The shape is versioned: change STATE_VERSION whenever it changes, so an older copy never reads a newer shape.
 const STATE_KEY = Symbol.for("circle-loader.state");
-const STATE_VERSION = 1;
+const STATE_VERSION = 2;
 let state = null;
 
 function getState() {
@@ -71,7 +71,7 @@ const STYLE_OPTIONS = {
 const PIXEL_OPTIONS = ["size", "thickness", "textSize"];
 
 // Options setStyle() can change on an open loader.
-const SETTABLE = Object.keys(STYLE_OPTIONS).concat(["variant", "speed", "background", "progress"]);
+const SETTABLE = Object.keys(STYLE_OPTIONS).concat(["variant", "speed", "background", "progress", "progressStyle", "progressFormat"]);
 
 const isEmpty = (value) => value === undefined || value === null || value === "";
 
@@ -251,7 +251,15 @@ function renderText(inst) {
 }
 
 // ---- Progress ----
-// A number from 0 to 100 shows a bar and a percentage under the text. null/undefined hides it.
+// A number from 0 to 100 shows a percentage; null/undefined hides it. progressStyle picks where:
+//   "bar"     a bar and the percentage under the text (default)
+//   "inside"  the percentage centered in the spinner, whatever the variant
+//   "ring"    like "inside", plus a ring around the spinner that fills up
+//   "ring-only"  the ring and the percentage, without the spinning spinner
+// All but "bar" wrap the spinner in a .loading-stage, so the label can sit on top of it without rotating with it.
+// The `content` option (an image, an icon, text) lives in the stage too, so it makes a stage by itself.
+const PROGRESS_STYLES = ["bar", "inside", "ring", "ring-only"];
+
 function progressValue(value) {
 	if (value === undefined || value === null || value === "" || value === false) return null;
 	const n = Number(value);
@@ -262,39 +270,134 @@ function progressValue(value) {
 	return Math.round(Math.min(100, Math.max(0, n)) * 10) / 10; // 0.1 steps: finer changes aren't visible
 }
 
-function renderProgress(inst) {
-	const value = progressValue(inst.options.progress);
-	let el = inst.progressEl;
-	if (value === null) {
-		if (el) el.remove();
-		inst.progressEl = null;
-		inst.progressValue = null;
-		inst.el.style.removeProperty("--circle-loader-progress");
+function progressStyle(value) {
+	if (isEmpty(value)) return "bar";
+	if (PROGRESS_STYLES.includes(value)) return value;
+	console.warn(`[circle-loader] Invalid progressStyle "${value}". Use ${PROGRESS_STYLES.map((s) => `"${s}"`).join(", ")}.`);
+	return "bar";
+}
+
+// The text of the percentage: progressFormat(value) when it is a function, else "42%".
+function progressLabel(inst, value) {
+	const format = inst.options.progressFormat;
+	if (typeof format === "function") {
+		try {
+			return String(format(value));
+		} catch (error) {
+			console.warn("[circle-loader] progressFormat threw: " + (error && error.message));
+		}
+	}
+	return Math.round(value) + "%";
+}
+
+// Puts the spinner in a .loading-stage, or takes it out again (style null). Style is "inside", "ring" or "ring-only".
+function setStage(inst, style) {
+	let stage = inst.stageEl;
+	if (!style) {
+		if (stage) stage.replaceWith(inst.spinnerEl);
+		inst.stageEl = null;
 		return;
 	}
-	if (!el) {
-		el = document.createElement("div");
+	if (!stage) {
+		stage = document.createElement("div");
+		inst.spinnerEl.replaceWith(stage);
+		stage.appendChild(inst.spinnerEl);
+		if (inst.contentEl) stage.appendChild(inst.contentEl);
+		inst.stageEl = stage;
+	}
+	stage.className = "loading-stage" + (style === "inside" ? "" : " loading-stage--ring") + (style === "ring-only" ? " loading-stage--solo" : "");
+}
+
+// The stage a progress style needs: none for the bar, unless there is content to hold.
+const stageFor = (inst, style) => (style !== "bar" ? style : inst.contentEl ? "inside" : null);
+
+// Removes the progress element. The next render builds what the current style needs.
+function clearProgress(inst) {
+	if (inst.progressEl) inst.progressEl.remove();
+	inst.progressEl = null;
+	inst.progressValue = null;
+	inst.progressLabel = null;
+	inst.progressBuilt = null;
+	setStage(inst, stageFor(inst, "bar"));
+	inst.el.style.removeProperty("--circle-loader-progress");
+}
+
+// ---- Content (content option) ----
+// A node, a function that returns one (so each loader gets its own), or text, centered in the spinner.
+function contentNode(content) {
+	let value = content;
+	if (typeof content === "function") {
+		try {
+			value = content();
+		} catch (error) {
+			console.warn("[circle-loader] content threw: " + (error && error.message));
+			return null;
+		}
+	}
+	if (value === undefined || value === null || value === false || value === "") return null;
+	if (typeof value === "object" && value.nodeType === 1) return value;
+	const el = document.createElement("span");
+	el.textContent = String(value);
+	return el;
+}
+
+// Adds the content to the spinner's stage. The content sits in the middle, so it needs a stage even without progress.
+function attachContent(inst) {
+	const node = contentNode(inst.options.content);
+	if (!node) return;
+	const holder = document.createElement("div");
+	holder.className = "loading-content";
+	holder.appendChild(node);
+	inst.contentEl = holder;
+	setStage(inst, "inside");
+}
+
+function buildProgress(inst, style) {
+	const el = document.createElement("div");
+	el.setAttribute("role", "progressbar");
+	el.setAttribute("aria-valuemin", "0");
+	el.setAttribute("aria-valuemax", "100");
+	setStage(inst, stageFor(inst, style));
+	if (style === "bar") {
 		el.className = "loading-progress";
-		el.setAttribute("role", "progressbar");
-		el.setAttribute("aria-valuemin", "0");
-		el.setAttribute("aria-valuemax", "100");
 		const bar = document.createElement("div");
 		bar.className = "loading-progress-bar";
 		const label = document.createElement("span");
 		label.className = "loading-progress-label";
 		el.append(bar, label);
-		inst.el.appendChild(el);
-		inst.progressEl = el;
+		inst.el.insertBefore(el, inst.cancelEl || null); // the Cancel button stays last
+	} else {
+		el.className = "loading-progress-inside";
+		inst.stageEl.appendChild(el);
+	}
+	inst.progressEl = el;
+	inst.progressBuilt = style;
+}
+
+// `force` writes even when the value is unchanged (the style or format changed).
+function renderProgress(inst, force) {
+	const value = progressValue(inst.options.progress);
+	if (value === null) return inst.progressEl || inst.stageEl ? clearProgress(inst) : undefined;
+	const style = inst.progressMode;
+	if (inst.progressBuilt !== style) {
+		clearProgress(inst);
+		buildProgress(inst, style);
 	}
 	// Write only what changed: progress events can fire hundreds of times a second.
-	if (value === inst.progressValue) return;
+	if (value === inst.progressValue && !force) return;
 	inst.progressValue = value;
 	inst.el.style.setProperty("--circle-loader-progress", String(value));
-	const label = Math.round(value) + "%";
-	if (el.lastChild.textContent !== label) {
-		el.setAttribute("aria-valuenow", String(Math.round(value)));
-		el.lastChild.textContent = label;
+	const el = inst.progressEl;
+	const label = progressLabel(inst, value);
+	if (force) {
+		if (typeof inst.options.progressFormat === "function") el.setAttribute("aria-valuetext", label);
+		else el.removeAttribute("aria-valuetext");
 	}
+	if (label === inst.progressLabel) return;
+	inst.progressLabel = label;
+	el.setAttribute("aria-valuenow", String(Math.round(value)));
+	if (typeof inst.options.progressFormat === "function") el.setAttribute("aria-valuetext", label);
+	(style === "bar" ? el.lastChild : el).textContent = label;
 }
 
 // ---- Blocking input (blockInput option) ----
@@ -460,7 +563,8 @@ function restyle(inst, changes) {
 		inst.spinnerEl = spinner;
 	}
 	if ("speed" in changes) applySpeed(el, options.speed);
-	if ("progress" in changes) renderProgress(inst);
+	if ("progressStyle" in changes) inst.progressMode = progressStyle(options.progressStyle);
+	if ("progress" in changes || "progressStyle" in changes || "progressFormat" in changes) renderProgress(inst, "progressFormat" in changes);
 	if ("background" in changes) {
 		clearBackground(el);
 		applyBackground(el, options.background);
@@ -471,6 +575,88 @@ function restyle(inst, changes) {
 		if (name in changes) setStyleVar(el, name, options[name]);
 	}
 	if (colorsChanged) autoTextColor(inst);
+}
+
+// Applies setStyle() to a loader or an inline spinner.
+function changeStyle(inst, style) {
+	// A preset brings its style options; options passed next to it win.
+	if (style.preset !== undefined) {
+		const preset = findPreset(style.preset) || {};
+		const fromPreset = {};
+		for (const name in preset) if (SETTABLE.includes(name)) fromPreset[name] = preset[name];
+		style = Object.assign(fromPreset, style);
+		delete style.preset;
+	}
+	const changes = {};
+	for (const name in style) {
+		if (SETTABLE.includes(name)) changes[name] = style[name];
+		else console.warn(`[circle-loader] setStyle() can't change "${name}". It can change: ${SETTABLE.join(", ")}.`);
+	}
+	// A copy, so the caller's options object is never changed.
+	inst.options = Object.assign({}, inst.options, changes);
+	if (inst.el) restyle(inst, changes); // not shown yet (delay): show() uses the new options
+}
+
+// ---- Inline spinners (Loader.inline) ----
+// A spinner for a button or a line of text: no overlay, no blocking, not tracked in the shared state.
+// It ignores the configure() defaults for size, thickness, textSize and text, which are meant for the overlay.
+const INLINE_SIZE = 20;
+
+function inlineText(inst, text) {
+	const list = text === undefined ? [] : textList(text); // no default text inline
+	const label = list.length ? list[0] : "";
+	if (!label) {
+		if (inst.textEl) inst.textEl.remove();
+		inst.textEl = null;
+		inst.el.setAttribute("aria-label", "Loading");
+		return;
+	}
+	if (!inst.textEl) {
+		inst.textEl = document.createElement("span");
+		inst.textEl.className = "loading-inline-text";
+		inst.el.insertBefore(inst.textEl, inst.progressEl && inst.progressEl.parentNode === inst.el ? inst.progressEl : null);
+	}
+	inst.textEl.textContent = label;
+	inst.el.removeAttribute("aria-label");
+}
+
+function createInline(options) {
+	const defaults = Object.assign({}, getState().defaults);
+	["size", "thickness", "textSize", "text"].forEach((name) => delete defaults[name]);
+	const resolved = mergeOptions([defaults, findPreset(options.preset), options]);
+	delete resolved.preset;
+	if (isEmpty(resolved.size)) resolved.size = INLINE_SIZE;
+	if (isEmpty(resolved.progressStyle)) resolved.progressStyle = "inside"; // a bar next to a small spinner doesn't fit
+
+	injectCss("circle-loader-core", coreCss, resolved.nonce);
+	const el = document.createElement("span");
+	el.className = "loading-inline";
+	el.setAttribute("role", "status");
+	applySpeed(el, resolved.speed);
+	applyStyleOptions(el, resolved);
+	applyStyles(el, resolved.loadingOverlayStyles);
+	const spinner = createSpinner(resolved);
+	el.appendChild(spinner);
+
+	const inst = {
+		el,
+		options: resolved,
+		spinnerEl: spinner,
+		textEl: null,
+		stageEl: null,
+		contentEl: null,
+		progressEl: null,
+		progressMode: progressStyle(resolved.progressStyle),
+		progressBuilt: null,
+		progressValue: null,
+		progressLabel: null,
+		autoText: false,
+		autoTrack: false
+	};
+	attachContent(inst);
+	inlineText(inst, resolved.text);
+	renderProgress(inst);
+	return inst;
 }
 
 function show(inst) {
@@ -485,6 +671,11 @@ function show(inst) {
 	applyBackground(overlay, options.background);
 	applySpeed(overlay, options.speed);
 	applyStyleOptions(overlay, options);
+	const fade = fadeMs(options);
+	if (fade) {
+		overlay.classList.add("loading-overlay--fade");
+		overlay.style.setProperty("--circle-loader-fade", fade + "ms");
+	}
 
 	const spinner = createSpinner(options);
 
@@ -510,25 +701,80 @@ function show(inst) {
 	inst.el = overlay;
 	inst.spinnerEl = spinner;
 	inst.textEl = textEl;
+	inst.progressMode = progressStyle(options.progressStyle);
 	inst.shownAt = Date.now();
+	attachContent(inst);
+	if (typeof options.onCancel === "function") addCancel(inst);
 	autoTextColor(inst);
 	renderText(inst);
 	renderProgress(inst);
 	if (options.blockInput !== false) blockInput(inst);
 }
 
-function destroy(inst) {
+// ---- Fade (fade option) ----
+// A number of milliseconds. The overlay fades in with a CSS animation and fades out before it is removed.
+function fadeMs(options) {
+	const n = Number(options.fade);
+	return n > 0 && Number.isFinite(n) ? Math.min(n, 5000) : 0;
+}
+
+// Removes the overlay, after its fade-out unless `immediate`. Runs `done` once it is gone.
+function removeOverlay(inst, immediate, done) {
+	const el = inst.el;
+	const fade = el && !immediate ? fadeMs(inst.options) : 0;
+	if (!fade) {
+		if (el) el.remove();
+		return done();
+	}
+	el.classList.add("loading-overlay--out");
+	setTimeout(() => {
+		el.remove();
+		done();
+	}, fade);
+}
+
+// ---- Cancel (onCancel option) ----
+// A Cancel button, and the Escape key for the loader opened last. Cancelling closes the loader whatever its
+// call count, then calls onCancel. The button is a real <button>, so it is reachable with the keyboard.
+function addCancel(inst) {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = "loading-cancel";
+	button.textContent = isEmpty(inst.options.cancelText) ? "Cancel" : String(inst.options.cancelText);
+	button.addEventListener("click", () => cancel(inst));
+	inst.el.appendChild(button);
+	inst.cancelEl = button;
+	inst.onKey = (event) => {
+		if (event.key !== "Escape" || event.defaultPrevented) return;
+		let last = null;
+		for (const other of getState().instances.values()) if (other.cancelEl) last = other;
+		if (last !== inst) return;
+		event.preventDefault();
+		cancel(inst);
+	};
+	document.addEventListener("keydown", inst.onKey);
+}
+
+function cancel(inst) {
+	const onCancel = inst.options.onCancel;
+	destroy(inst);
+	onCancel();
+}
+
+function destroy(inst, immediate) {
 	clearTimeout(inst.showTimer);
 	clearTimeout(inst.hideTimer);
 	clearInterval(inst.textTimer);
-	if (inst.el) inst.el.remove();
+	if (inst.onKey) document.removeEventListener("keydown", inst.onKey);
+	inst.onKey = null;
 	unblockInput(inst);
-	if (inst.target) {
-		if (inst.restorePosition !== undefined) inst.target.style.position = inst.restorePosition;
-		inst.target.removeAttribute("aria-busy");
-	}
 	const instances = getState().instances;
 	if (instances.get(inst.key) === inst) instances.delete(inst.key);
+	if (inst.target) inst.target.removeAttribute("aria-busy");
+	// The target keeps its position until the fade-out is over (unless a new loader took it over meanwhile).
+	removeOverlay(inst, immediate, () => {
+		if (inst.target && inst.restorePosition !== undefined && !instances.has(inst.key)) inst.target.style.position = inst.restorePosition;
+	});
 }
 
 function hide(inst) {
@@ -570,8 +816,15 @@ class Loader {
 			el: null,
 			spinnerEl: null,
 			textEl: null,
+			stageEl: null,
+			contentEl: null,
+			cancelEl: null,
+			onKey: null,
 			progressEl: null,
+			progressMode: "bar",
+			progressBuilt: null,
 			progressValue: null,
+			progressLabel: null,
 			inertEls: [],
 			restoreFocus: null,
 			autoText: false,
@@ -602,14 +855,14 @@ class Loader {
 	static forceClose(target) {
 		if (!hasDOM()) return;
 		if (target === undefined) {
-			Array.from(getState().instances.values()).forEach(destroy);
+			Array.from(getState().instances.values()).forEach((inst) => destroy(inst, true));
 			return;
 		}
 		const inst = getState().instances.get(resolveTarget(target));
-		if (inst) destroy(inst);
+		if (inst) destroy(inst, true);
 	}
 
-	/** Show progress (0 to 100) as a bar and a percentage on a loader that is already started. null hides it. */
+	/** Show progress (0 to 100) on a loader that is already started: a bar, or inside the spinner (see progressStyle). null hides it. */
 	static progress(value, target) {
 		// A short path, not setStyle(): it's called on every progress event.
 		if (!hasDOM()) return;
@@ -617,6 +870,38 @@ class Loader {
 		if (!inst) return;
 		inst.options = Object.assign({}, inst.options, { progress: value === undefined ? null : value });
 		if (inst.el) renderProgress(inst);
+	}
+
+	/**
+	 * Create a small spinner for a button or a line of text: no overlay, nothing blocked. Returns a handle:
+	 * `el` (put it in the page), `progress(value)`, `update(text)`, `setStyle(style)` and `remove()`.
+	 *   const spinner = Loader.inline({ variant: "dots", color: "currentColor" });
+	 *   button.prepend(spinner.el);
+	 * Takes the style options of start() (size defaults to 20). Returns null without a DOM.
+	 */
+	static inline(options) {
+		if (!hasDOM()) return null;
+		const inst = createInline(isPlainObject(options) ? options : {});
+		const handle = {
+			el: inst.el,
+			progress(value) {
+				inst.options = Object.assign({}, inst.options, { progress: value === undefined ? null : value });
+				renderProgress(inst);
+				return handle;
+			},
+			update(text) {
+				inlineText(inst, text);
+				return handle;
+			},
+			setStyle(style) {
+				if (style && typeof style === "object") changeStyle(inst, style);
+				return handle;
+			},
+			remove() {
+				inst.el.remove();
+			}
+		};
+		return handle;
 	}
 
 	/** Change the text of a loader that is already started: a string, a list to rotate, or ""/false/null for none. */
@@ -635,23 +920,7 @@ class Loader {
 	static setStyle(style, target) {
 		if (!hasDOM() || !style || typeof style !== "object") return;
 		const inst = getState().instances.get(resolveTarget(target));
-		if (!inst) return;
-		// A preset brings its style options; options passed next to it win.
-		if (style.preset !== undefined) {
-			const preset = findPreset(style.preset) || {};
-			const fromPreset = {};
-			for (const name in preset) if (SETTABLE.includes(name)) fromPreset[name] = preset[name];
-			style = Object.assign(fromPreset, style);
-			delete style.preset;
-		}
-		const changes = {};
-		for (const name in style) {
-			if (SETTABLE.includes(name)) changes[name] = style[name];
-			else console.warn(`[circle-loader] setStyle() can't change "${name}". It can change: ${SETTABLE.join(", ")}.`);
-		}
-		// A copy, so the caller's options object is never changed.
-		inst.options = Object.assign({}, inst.options, changes);
-		if (inst.el) restyle(inst, changes); // not shown yet (delay): show() uses the new options
+		if (inst) changeStyle(inst, style);
 	}
 
 	/**
