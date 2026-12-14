@@ -81,7 +81,7 @@ The demo loads `../dist/circle-loader.min.js` (cache-busted) and falls back to j
 ## Releasing
 
 1. Bump `version` in `package.json`, and `CDN_VERSION` in `demo/index.html` plus the pinned CDN URLs in the README to the same version.
-2. Merge to `master`, then publish a GitHub release tagged `v<version>`. `.github/workflows/publish.yml` checks the tag matches, runs the tests and publishes to npm with provenance (npm trusted publishing: no npm token exists anywhere). Never `npm publish` from a laptop.
+2. Merge to `master`, then push the tag `v<version>` (`git tag v<version> && git push origin v<version>`). `.github/workflows/publish.yml` runs on the tag push: it checks the tag is on `master` and matches `package.json`, runs the tests, publishes to npm with provenance (npm trusted publishing: no npm token exists anywhere), then creates the GitHub release with generated notes. Don't create the release yourself: the workflow's last step then fails with "tag already exists". The package can take a few minutes to show up on npm after the run succeeds. Never `npm publish` from a laptop.
 
 ## Security rules
 
