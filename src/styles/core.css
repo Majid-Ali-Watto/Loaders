@@ -24,7 +24,9 @@
        --circle-loader-text-color: color of the loading text (default #f9f9f9)
        --circle-loader-text-size: font size of the loading text (default 18px)
        --circle-loader-z-index: stacking order of the overlay (default 1000, or 10 inside a target)
-       --circle-loader-progress: set by the progress option, 0 to 100 */
+       --circle-loader-progress: set by the progress option, 0 to 100
+       --circle-loader-progress-size: font size of the percentage inside the spinner (default: 26% of the size)
+       --circle-loader-progress-width: line width of the progress ring (default: 8% of the size) */
 }
 
 .loading-spinner {
@@ -106,6 +108,159 @@
     color: inherit;
 }
 
+/* ---- Content inside the spinner (content option) ---- */
+.loading-content {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: 50%;
+    color: var(--circle-loader-text-color, #f9f9f9);
+    font-size: calc(var(--circle-loader-size, 50px) * 0.4);
+    line-height: 1;
+}
+
+/* The content takes the middle of the spinner: the ring (or the bar) shows the progress, not the number. */
+.loading-content ~ .loading-progress-inside {
+    display: none;
+}
+
+/* Images and icons are scaled to fit inside the spinner. */
+.loading-content > img,
+.loading-content > svg {
+    width: 56%;
+    height: 56%;
+    object-fit: contain;
+}
+
+/* ---- Progress inside the spinner (progressStyle "inside" and "ring") ---- */
+/* The stage wraps the spinner, so the percentage sits on top of it without rotating with it. */
+.loading-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+}
+
+.loading-progress-inside {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    white-space: nowrap;
+    line-height: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    /* --circle-loader-progress-size: font size of the percentage (default: a quarter of the spinner) */
+    font-size: var(--circle-loader-progress-size, max(9px, calc(var(--circle-loader-size, 50px) * 0.26)));
+    color: var(--circle-loader-text-color, #f9f9f9);
+    /* A thin halo keeps the text readable on the filled parts of spinners like pulse, sun or globe. */
+    text-shadow: 0 0 3px var(--circle-loader-halo, rgba(0, 0, 0, 0.6)), 0 0 1px var(--circle-loader-halo, rgba(0, 0, 0, 0.6));
+}
+
+.loading-overlay--light {
+    --circle-loader-halo: rgba(255, 255, 255, 0.85);
+}
+
+.loading-overlay--transparent .loading-progress-inside {
+    color: inherit;
+}
+
+/* "ring-only": the ring and the percentage, without the spinning spinner (its space stays, so nothing moves). */
+.loading-stage--solo > .loading-spinner {
+    visibility: hidden;
+    animation: none;
+}
+
+/* "ring": a ring around the spinner that fills clockwise from the top.
+   --circle-loader-progress-width: line width of the ring (default: 8% of the size, at least 3px). */
+.loading-stage--ring {
+    padding: calc(max(3px, var(--circle-loader-progress-width, calc(var(--circle-loader-size, 50px) * 0.08))) + max(4px, calc(var(--circle-loader-size, 50px) * 0.1)));
+}
+
+.loading-stage--ring::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: transparent;
+    background-image: conic-gradient(var(--circle-loader-color, #3b82f6) calc(var(--circle-loader-progress, 0) * 1%), var(--circle-loader-track, rgba(255, 255, 255, 0.15)) 0);
+    -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - max(3px, var(--circle-loader-progress-width, calc(var(--circle-loader-size, 50px) * 0.08)))), #000 calc(100% - max(3px, var(--circle-loader-progress-width, calc(var(--circle-loader-size, 50px) * 0.08))) + 0.5px));
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - max(3px, var(--circle-loader-progress-width, calc(var(--circle-loader-size, 50px) * 0.08)))), #000 calc(100% - max(3px, var(--circle-loader-progress-width, calc(var(--circle-loader-size, 50px) * 0.08))) + 0.5px));
+}
+
+/* ---- Fade (fade option) ---- */
+.loading-overlay--fade {
+    animation: circle-loader-fade-in var(--circle-loader-fade, 200ms) ease both;
+}
+
+.loading-overlay--out {
+    pointer-events: none;
+    animation: circle-loader-fade-out var(--circle-loader-fade, 200ms) ease both;
+}
+
+@keyframes circle-loader-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes circle-loader-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+/* ---- Cancel button (onCancel option) ---- */
+.loading-cancel {
+    margin-top: 16px;
+    padding: 6px 16px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--circle-loader-text-color, #f9f9f9);
+    font: inherit;
+    font-size: calc(var(--circle-loader-text-size, 18px) * 0.8);
+    cursor: pointer;
+}
+
+.loading-cancel:hover {
+    background-color: rgba(128, 128, 128, 0.25);
+}
+
+.loading-cancel:focus-visible {
+    outline: 2px solid var(--circle-loader-color, #3b82f6);
+    outline-offset: 2px;
+}
+
+.loading-overlay--transparent .loading-cancel {
+    color: inherit;
+}
+
+/* ---- Inline spinner (Loader.inline): sits in a button or a line of text ---- */
+.loading-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    vertical-align: middle;
+    color: inherit;
+    --circle-loader-track: rgba(128, 128, 128, 0.3);
+    --circle-loader-text-color: currentColor;
+    --circle-loader-halo: transparent;
+}
+
+.loading-inline > .loading-spinner {
+    flex: none;
+}
+
+.loading-inline-text {
+    color: var(--circle-loader-text-color, inherit);
+    font-size: var(--circle-loader-text-size, inherit);
+}
+
 /* Loader inside a specific element (target option) */
 .loading-overlay.loading-overlay--scoped {
     position: absolute;
@@ -140,6 +295,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .loading-overlay--fade,
+    .loading-overlay--out {
+        animation-duration: 1ms;
+    }
+
     .loading-spinner,
     .loading-spinner::before,
     .loading-spinner::after,

@@ -171,7 +171,12 @@
 		.install { display: inline-flex; align-items: center; gap: 12px; max-width: 100%; padding: 6px 6px 6px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--code-bg); color: var(--code-text); font-size: 14px; box-shadow: var(--shadow); }
 		.install code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 		.install code::before { content: "$ "; color: #64748b; }
-		@media (max-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr); padding: 24px 0 20px; } .install { justify-self: start; } }
+		.install-box { display: grid; justify-items: start; gap: 8px; max-width: 100%; }
+		.pm { display: flex; gap: 4px; }
+		.pm button { padding: 3px 11px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+		.pm button:hover { color: var(--text); background: var(--surface); }
+		.pm button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+		@media (max-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr); padding: 24px 0 20px; } .install-box { justify-self: start; } }
 
 		/* ---- Buttons ---- */
 		button { font: inherit; color: inherit; cursor: pointer; }
@@ -397,7 +402,10 @@
 				<h1 id="page-title">Design your loading spinner, then copy the code</h1>
 				<p class="lead">50 circular loaders with an overlay, text and a progress bar. No dependencies. Works with React, Vue, Angular, Svelte and plain JavaScript. <span class="byline">Made by <a href="https://majidev.netlify.app" target="_blank" rel="noopener">Majid Ali</a></span></p>
 			</div>
-			<div class="install"><code>npm install circle-loader</code><button class="btn small on-dark" type="button" data-copy="npm install circle-loader" aria-label="Copy the install command">Copy</button></div>
+			<div class="install-box">
+				<div class="pm" role="group" aria-label="Package manager"></div>
+				<div class="install"><code id="install-cmd">npm install circle-loader</code><button class="btn small on-dark" type="button" id="install-copy" data-copy="npm install circle-loader" aria-label="Copy the install command">Copy</button></div>
+			</div>
 		</section>
 
 		<p id="source-note" class="notice" hidden></p>
@@ -551,15 +559,32 @@
 						<label class="slider"><span class="slider-head">Once shown, keep it at least <output id="minDuration-out" for="minDuration"></output></span><input type="range" id="minDuration" min="0" max="3000" step="100" value="0"></label>
 						<p class="help">Stops it blinking on and off. <code>minDuration</code></p>
 					</div>
+					<div class="stack">
+						<label class="slider"><span class="slider-head">Fade in and out <output id="fade-out" for="fade"></output></span><input type="range" id="fade" min="0" max="1000" step="50" value="0"></label>
+						<p class="help">Fades the overlay instead of cutting it. <code>fade</code></p>
+					</div>
+					<div class="row" role="group" aria-labelledby="lbl-cancel">
+						<div class="row-label" id="lbl-cancel">Cancel button</div>
+						<div class="row-control">
+							<div class="chips" id="cancel"></div>
+							<p class="help">Adds a Cancel button, and Escape cancels too. <code>onCancel</code></p>
+						</div>
+					</div>
 					<div class="try">
 						<label class="slider"><span class="slider-head">Pretend request takes <output id="requestTime-out" for="requestTime"></output></span><input type="range" id="requestTime" min="50" max="5000" step="50" value="1500"></label>
 						<button class="btn primary" type="button" id="run-request">Run a pretend request</button>
 						<div class="status" id="status" aria-live="polite">Runs <code>Loader.wrap()</code> around a fake request, fullscreen, with your settings.</div>
 					</div>
 					<div class="try">
-						<div class="label-row"><h3 class="label">Progress bar</h3><code class="count">Loader.progress(42)</code></div>
-						<p class="help">A bar and a percentage under the text, for work with a known size. Lasts as long as the pretend request above.</p>
+						<div class="label-row"><h3 class="label">Progress</h3><code class="count">Loader.progress(42)</code></div>
+						<p class="help">For work with a known size. Pick where the percentage shows, and the preview above plays it. <code>progressStyle</code></p>
+						<div class="chips" id="progressStyle" role="group" aria-label="Progress display"></div>
 						<button class="btn" type="button" id="run-upload">Run a pretend upload</button>
+					</div>
+					<div class="try">
+						<div class="label-row"><h3 class="label">Inline spinner</h3><code class="count">Loader.inline()</code></div>
+						<p class="help">A small spinner for a button, with no overlay. It uses your spinner, colors and speed.</p>
+						<button class="btn" type="button" id="run-inline">Save</button>
 					</div>
 				</section>
 			</div>
@@ -571,7 +596,7 @@
 			<ul>
 				<li>Works with React, Next.js, Vue, Nuxt, Angular, Svelte and plain JavaScript</li>
 				<li><code>Loader.wrap(promise)</code> shows the loader and always closes it</li>
-				<li>Progress bar with a percentage for uploads</li>
+				<li>Progress for uploads: a bar, or the percentage inside the spinner or a filling ring, with any variant</li>
 				<li>A <code>&lt;circle-loader&gt;</code> web component for declarative use</li>
 				<li>Accessible: announced to screen readers, keyboard focus stays out of the page behind it</li>
 				<li>Tree-shakable: about 6 KB gzipped with one spinner style</li>
@@ -755,6 +780,9 @@
 				textInterval: 2000,
 				delay: 0,
 				minDuration: 0,
+				progressStyle: "off",
+				fade: 0,
+				cancel: "off",
 				requestTime: 1500
 			};
 			const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -775,7 +803,8 @@
 					thickness: uses("thickness") && state.thickness > 0 ? state.thickness : null,
 					textSize: state.textSize,
 					background: state.background === "custom" ? state.bgColor : state.background,
-					speed: state.speed === "custom" ? state.speedValue : state.speed
+					speed: state.speed === "custom" ? state.speedValue : state.speed,
+					progressStyle: state.progressStyle === "off" ? null : state.progressStyle
 				};
 			}
 
@@ -802,6 +831,9 @@
 				if (s.size !== 50) o.size = s.size;
 				if (s.thickness) o.thickness = s.thickness;
 				if (s.textSize !== 18 && text !== false) o.textSize = s.textSize;
+				if (s.progressStyle && s.progressStyle !== "bar") o.progressStyle = s.progressStyle;
+				if (state.fade) o.fade = state.fade;
+				if (state.cancel === "on") o.onCancel = { raw: "() => stopRequest()" };
 				if (state.delay) o.delay = state.delay;
 				if (state.minDuration) o.minDuration = state.minDuration;
 				return o;
@@ -813,6 +845,7 @@
 				if (typeof value === "string") return `<span class="s">${esc(JSON.stringify(value))}</span>`;
 				if (typeof value === "number" || typeof value === "boolean") return `<span class="n">${value}</span>`;
 				if (Array.isArray(value)) return "[" + value.map(lit).join(", ") + "]";
+				if (value && value.raw) return esc(value.raw); // code as written, e.g. a function
 				return esc(value);
 			}
 			function objectCode(o, indent, variantAsName) {
@@ -900,6 +933,7 @@
 							`${K("import")} { Loader } ${K("from")} ${S('"circle-loader"')};`,
 							"",
 							`Loader.start(${has ? objectCode(o, 0) : ""});`,
+							...(state.progressStyle !== "off" ? [`${C("// as the work moves along, 0 to 100")}`, `Loader.progress(42);`] : []),
 							`${C("// ...when your work is done")}`,
 							`Loader.close();`,
 							"",
@@ -920,10 +954,33 @@
 			// ---------- Rendering ----------
 			let stageInterval = null;
 
+			let stageCancel = null;
+			// fade and the Cancel button are read when a loader opens. In the preview, cancelling starts it again.
+			function openingOptions(restart) {
+				return { fade: state.fade, ...(state.cancel === "on" ? { onCancel: () => restart && setTimeout(restart, 600) } : {}) };
+			}
+
 			function startStage() {
 				Loader.forceClose($("stage"));
-				Loader.start({ ...styleOptions(), text: textOption(), textInterval: state.textInterval, target: $("stage") });
+				Loader.start({ ...styleOptions(), ...openingOptions(startStage), fade: 0, text: textOption(), textInterval: state.textInterval, target: $("stage") });
 				stageInterval = state.textInterval;
+				stageCancel = state.cancel;
+			}
+
+			// With a progress style chosen, the preview plays a looping 0 to 100, so you can see it.
+			let stageProgress = null;
+			function syncStageProgress() {
+				if (state.progressStyle === "off") {
+					clearInterval(stageProgress);
+					stageProgress = null;
+					Loader.progress(null, $("stage"));
+				} else if (!stageProgress) {
+					let value = 0;
+					stageProgress = setInterval(() => {
+						value = (value + 0.8) % 100.8;
+						Loader.progress(value, $("stage"));
+					}, 50);
+				}
 			}
 
 			// Small tiles in the picker: the current colors, speed and background at a fixed size.
@@ -941,7 +998,7 @@
 
 			function render() {
 				// Change the open loaders in place.
-				if (state.textInterval !== stageInterval) startStage();
+				if (state.textInterval !== stageInterval || state.cancel !== stageCancel) startStage();
 				else {
 					Loader.setStyle(styleOptions(), $("stage"));
 					Loader.update(textOption(), $("stage"));
@@ -951,6 +1008,7 @@
 					btn.setAttribute("aria-pressed", String(btn.dataset.variant === state.variant));
 				}
 				if (Loader.isActive()) Loader.setStyle(styleOptions()); // fullscreen, if open
+				syncStageProgress();
 
 				$("variant-name").textContent = state.variant;
 				$("variant-desc").textContent = INFO[state.variant] || "";
@@ -976,6 +1034,8 @@
 			}
 
 			chips("background", [...Loader.backgrounds, "custom"], { dark: "Dark", light: "Light", dim: "Dim", blur: "Blur", transparent: "Transparent", custom: "Custom" }, (v) => { state.background = v; render(); }, (v) => v === state.background);
+			chips("progressStyle", ["off", "bar", "inside", "ring", "ring-only"], { off: "None", bar: "Bar", inside: "Inside", ring: "Ring", "ring-only": "Ring only" }, (v) => { state.progressStyle = v; render(); }, (v) => v === state.progressStyle);
+			chips("cancel", ["off", "on"], { off: "Off", on: "On" }, (v) => { state.cancel = v; render(); }, (v) => v === state.cancel);
 			chips("speed", ["slow", "normal", "fast", "custom"], { slow: "Slow", normal: "Normal", fast: "Fast", custom: "Custom" }, (v) => { state.speed = v; render(); }, (v) => v === state.speed);
 			for (const b of $("textMode").children) b.onclick = () => { state.textMode = b.dataset.value; render(); };
 
@@ -1039,6 +1099,7 @@
 				textInterval: (v) => v / 1000 + " s",
 				delay: (v) => (v ? v + " ms" : "off"),
 				minDuration: (v) => (v ? v + " ms" : "off"),
+				fade: (v) => (v ? v + " ms" : "off"),
 				requestTime: (v) => v + " ms"
 			};
 			for (const id of Object.keys(SLIDERS)) $(id).oninput = () => { state[id] = Number($(id).value); render(); };
@@ -1059,7 +1120,7 @@
 					if (Number($(id).value) !== state[id]) $(id).value = state[id];
 					$(id + "-out").textContent = SLIDERS[id](state[id]);
 				}
-				for (const id of ["background", "speed"]) for (const b of $(id).children) b.setAttribute("aria-pressed", String($(id)._isOn(b.dataset.value)));
+				for (const id of ["background", "speed", "progressStyle", "cancel"]) for (const b of $(id).children) b.setAttribute("aria-pressed", String($(id)._isOn(b.dataset.value)));
 				for (const b of $("textMode").children) b.setAttribute("aria-pressed", String(b.dataset.value === state.textMode));
 				for (const box of document.querySelectorAll("[data-color]")) syncSwatches(box);
 				syncSwatches($("bg-swatches"));
@@ -1088,7 +1149,7 @@
 				b.className = "look";
 				b.innerHTML = `<span class="swatch" style="background:${look.preview}"></span><span>${look.name}</span>`;
 				b.onclick = () => {
-					const keep = { delay: state.delay, minDuration: state.minDuration, requestTime: state.requestTime, text: state.text, texts: state.texts };
+					const keep = { delay: state.delay, minDuration: state.minDuration, progressStyle: state.progressStyle, fade: state.fade, cancel: state.cancel, requestTime: state.requestTime, text: state.text, texts: state.texts };
 					state = { ...clone(DEFAULTS), ...keep, ...clone(look.set), colors: { ...DEFAULTS.colors, ...(look.set.colors || {}) } };
 					render();
 					toast(`"${look.name}" look applied`);
@@ -1185,7 +1246,7 @@
 
 			$("show-fullscreen").onclick = () => {
 				closeFullscreen();
-				Loader.start({ ...styleOptions(), text: textOption(), textInterval: state.textInterval });
+				Loader.start({ ...styleOptions(), ...openingOptions(), text: textOption(), textInterval: state.textInterval });
 				hint = document.createElement("div");
 				hint.className = "close-hint";
 				hint.textContent = "Click anywhere or press Esc to close";
@@ -1209,7 +1270,7 @@
 					$("status").innerHTML = `${working ? "Request running" : "Request done"}: <b>${t} ms</b> · loader ${visible ? "<b>showing</b>" : working ? "waiting (delay)" : "gone"}`;
 				}, 50);
 				await Loader.wrap(new Promise((r) => setTimeout(r, state.requestTime)), {
-					...styleOptions(), text: textOption(), textInterval: state.textInterval, delay: state.delay, minDuration: state.minDuration
+					...styleOptions(), ...openingOptions(), text: textOption(), textInterval: state.textInterval, delay: state.delay, minDuration: state.minDuration
 				});
 				// wrap() resolves when the request ends; minDuration may keep the loader a little longer.
 				const waitGone = setInterval(() => {
@@ -1230,7 +1291,7 @@
 				const btn = $("run-upload");
 				btn.disabled = true;
 				const started = performance.now();
-				Loader.start({ ...styleOptions(), text: "Uploading", progress: 0 });
+				Loader.start({ ...styleOptions(), ...openingOptions(), text: "Uploading", progress: 0 });
 				const tick = setInterval(() => {
 					const done = Math.min(1, (performance.now() - started) / state.requestTime);
 					Loader.progress(done * 100);
@@ -1239,6 +1300,16 @@
 					Loader.close();
 					btn.disabled = false;
 				}, 50);
+			};
+
+			// ---------- Inline spinner in a button ----------
+			if (typeof Loader.inline !== "function") $("run-inline").disabled = true; // an older CDN fallback
+			$("run-inline").onclick = () => {
+				const btn = $("run-inline");
+				const spinner = Loader.inline({ ...styleOptions(), size: 16, thickness: null, progressStyle: null });
+				btn.disabled = true;
+				btn.prepend(spinner.el);
+				setTimeout(() => { spinner.remove(); btn.disabled = false; }, state.requestTime);
 			};
 
 			// ---------- Share link (settings in the URL) ----------
@@ -1256,7 +1327,7 @@
 				// Colors must be real colors: CSS.supports rejects url(), image-set("...") and anything else
 				// that could make the visitor's browser fetch a URL.
 				const isColor = (v) => typeof v === "string" && v.length <= 64 && CSS.supports("color", v);
-				const CHOICES = { background: [...Loader.backgrounds, "custom"], speed: ["slow", "normal", "fast", "custom"], textMode: ["single", "list", "none"] };
+				const CHOICES = { background: [...Loader.backgrounds, "custom"], speed: ["slow", "normal", "fast", "custom"], textMode: ["single", "list", "none"], progressStyle: ["off", "bar", "inside", "ring", "ring-only"], cancel: ["off", "on"] };
 				try {
 					const saved = JSON.parse(decodeURIComponent(location.hash.slice(1)));
 					if (!saved || typeof saved !== "object") return;
@@ -1316,6 +1387,26 @@
 				button.textContent = "Copied ✓";
 				button._copiedTimer = setTimeout(() => (button.textContent = button._label), 1600);
 			}
+			// ---------- Install command: npm, yarn, pnpm or bun ----------
+			const INSTALL = { npm: "npm install circle-loader", yarn: "yarn add circle-loader", pnpm: "pnpm add circle-loader", bun: "bun add circle-loader" };
+			function pickManager(name) {
+				$("install-cmd").textContent = INSTALL[name];
+				$("install-copy").dataset.copy = INSTALL[name];
+				for (const b of document.querySelectorAll(".pm button")) b.setAttribute("aria-pressed", String(b.dataset.pm === name));
+				try { localStorage.setItem("circle-loader-demo-pm", name); } catch { /* storage can be blocked */ }
+			}
+			for (const name of Object.keys(INSTALL)) {
+				const b = document.createElement("button");
+				b.type = "button";
+				b.dataset.pm = name;
+				b.textContent = name;
+				b.onclick = () => pickManager(name);
+				document.querySelector(".pm").appendChild(b);
+			}
+			let savedManager = "npm";
+			try { savedManager = localStorage.getItem("circle-loader-demo-pm") || "npm"; } catch { /* storage can be blocked */ }
+			pickManager(Object.prototype.hasOwnProperty.call(INSTALL, savedManager) ? savedManager : "npm");
+
 			document.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copy(b.dataset.copy, "Copied", b)));
 			$("copy-code").onclick = () => copy($("code").textContent, "Code copied", $("copy-code"));
 

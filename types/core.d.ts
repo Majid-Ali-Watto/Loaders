@@ -79,6 +79,12 @@ export type LoaderBackground = "dark" | "light" | "dim" | "blur" | "transparent"
 /** Named speed, or a multiplier (2 = twice as fast, 0.5 = half speed). */
 export type LoaderSpeed = "slow" | "normal" | "fast" | number;
 
+/**
+ * Where the progress shows: a bar under the text, a percentage inside the spinner, inside plus a ring that fills up,
+ * or the ring and the percentage without the spinning spinner.
+ */
+export type LoaderProgressStyle = "bar" | "inside" | "ring" | "ring-only";
+
 /** One message, several messages shown in rotation, or ""/false/null for no text. */
 export type LoaderText = string | string[] | false | null;
 
@@ -112,8 +118,32 @@ export interface LoaderOptions {
 	textSize?: number | string;
 	/** Stacking order of the overlay. Defaults to 1000 (fullscreen) or 10 (inside a target). */
 	zIndex?: number | string;
-	/** Progress from 0 to 100, shown as a bar and a percentage under the text. null hides it. */
+	/** Progress from 0 to 100. null hides it. Shown as set by `progressStyle` (a bar and a percentage under the text by default). */
 	progress?: number | null;
+	/**
+	 * Where the progress shows. "bar" (default): a bar and the percentage under the text.
+	 * "inside": the percentage centered in the spinner, with any variant. "ring": "inside" plus a ring around the spinner that fills up.
+	 * "ring-only": the ring and the percentage, without the spinning spinner (until the first progress value, it still spins).
+	 */
+	progressStyle?: LoaderProgressStyle;
+	/** Text of the percentage, from the progress value: `(v) => v + " of 120 MB"`. Defaults to `Math.round(v) + "%"`. */
+	progressFormat?: (value: number) => string;
+	/**
+	 * Something shown in the middle of the spinner: text or an emoji, a DOM element (an <img>, an <svg>), or a function that
+	 * returns one (use a function when several loaders are open: an element can only be in one place).
+	 * Images and icons are scaled to fit. The content takes the middle of the spinner, so the percentage is not drawn there:
+	 * the "ring" shows the progress, or use "bar" for the number.
+	 */
+	content?: string | Element | (() => string | Element | null);
+	/** Fade the overlay in and out over this many milliseconds (up to 5000). Defaults to 0: no fade. */
+	fade?: number;
+	/**
+	 * Shows a Cancel button, and cancels on the Escape key (for the loader opened last). Cancelling closes the loader
+	 * whatever its call count, then calls this function: use it to abort the request.
+	 */
+	onCancel?: () => void;
+	/** Text of the Cancel button. Defaults to "Cancel". */
+	cancelText?: string;
 	/**
 	 * Make the content behind the overlay `inert` while it is shown, so keyboard focus and screen readers
 	 * can't reach it. Focus goes back where it was afterwards. Defaults to true.
@@ -137,9 +167,23 @@ export interface LoaderOptions {
 	loadingTextStyles?: LoaderStyles;
 }
 
+/** The handle Loader.inline() returns. */
+export interface LoaderInline {
+	/** The spinner element. Put it in the page: `button.prepend(spinner.el)`. */
+	readonly el: HTMLElement;
+	/** Set the progress (0 to 100), or null to hide it. */
+	progress(value: number | null): LoaderInline;
+	/** Set the text next to the spinner, or ""/false/null to remove it. */
+	update(text?: LoaderText): LoaderInline;
+	/** Change the look, with the same options as Loader.setStyle(). */
+	setStyle(style: LoaderStyleOptions): LoaderInline;
+	/** Take the spinner out of the page. */
+	remove(): void;
+}
+
 /** Options setStyle() can change. null or "" resets an option to its default. A preset applies its style options. */
 export type LoaderStyleOptions = {
-	[K in "variant" | "color" | "secondaryColor" | "trackColor" | "textColor" | "size" | "thickness" | "textSize" | "zIndex" | "progress" | "speed" | "background"]?:
+	[K in "variant" | "color" | "secondaryColor" | "trackColor" | "textColor" | "size" | "thickness" | "textSize" | "zIndex" | "progress" | "progressStyle" | "progressFormat" | "speed" | "background"]?:
 		| LoaderOptions[K]
 		| null;
 } & { preset?: string };
@@ -171,13 +215,19 @@ export declare class Loader {
 	static start(text: string, options?: LoaderOptions): void;
 	static start(options: LoaderOptions, text?: string): void;
 
+	/**
+	 * Create a small spinner for a button or a line of text: no overlay, nothing blocked. Takes the same style options as start()
+	 * (the size defaults to 20, there is no text unless you pass one, and progress shows "inside"). Returns null without a DOM.
+	 */
+	static inline(options?: LoaderOptions): LoaderInline | null;
+
 	/** Close one start() call. Pass the same target (or options object) used in start(). */
 	static close(target?: LoaderTarget | LoaderOptions): void;
 
 	/** Remove the loader immediately, ignoring the call count and minDuration. No target removes every loader. */
 	static forceClose(target?: LoaderTarget | LoaderOptions): void;
 
-	/** Show progress (0 to 100) as a bar and a percentage on a loader that is already started. null hides it. */
+	/** Show progress (0 to 100) on a loader that is already started: a bar, or inside the spinner (see `progressStyle`). null hides it. */
 	static progress(value: number | null, target?: LoaderTarget | LoaderOptions): void;
 
 	/** Change the text of a loader that is already started. No text brings back the default. */

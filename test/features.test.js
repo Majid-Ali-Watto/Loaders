@@ -58,6 +58,209 @@ test("progress shows a progressbar, updates, clamps and hides", () => {
 	assert.equal(document.querySelector(".loading-progress"), null);
 });
 
+test("progressStyle inside puts the percentage on top of the spinner, in a stage", () => {
+	Loader.start({ progress: 30, progressStyle: "inside", variant: "dots" });
+	const stage = overlay().querySelector(".loading-stage");
+	assert.ok(stage && !stage.classList.contains("loading-stage--ring"));
+	assert.equal(overlay().firstElementChild, stage); // the stage takes the spinner's place
+	assert.ok(stage.querySelector(".loading-spinner--dots"));
+	const label = stage.querySelector(".loading-progress-inside");
+	assert.equal(label.textContent, "30%");
+	assert.equal(label.getAttribute("role"), "progressbar");
+	assert.equal(label.getAttribute("aria-valuenow"), "30");
+	assert.equal(document.querySelector(".loading-progress"), null); // no bar
+	Loader.progress(75.4);
+	assert.equal(label.textContent, "75%");
+	assert.equal(overlay().style.getPropertyValue("--circle-loader-progress"), "75.4");
+	Loader.setStyle({ variant: "ring" }); // swapping the spinner keeps it in the stage
+	assert.ok(stage.querySelector(".loading-spinner--ring"));
+	assert.equal(stage.querySelectorAll(".loading-spinner").length, 1);
+	Loader.progress(null); // hiding the progress takes the stage away too
+	assert.equal(overlay().querySelector(".loading-stage"), null);
+	assert.equal(overlay().firstElementChild.className, "loading-spinner loading-spinner--ring");
+});
+
+test("progressStyle ring adds the ring class, and setStyle switches between bar, inside and ring", () => {
+	Loader.start({ progress: 20, progressStyle: "ring" });
+	assert.ok(overlay().querySelector(".loading-stage--ring .loading-progress-inside"));
+	Loader.setStyle({ progressStyle: "bar" });
+	assert.equal(overlay().querySelector(".loading-stage"), null);
+	assert.equal(document.querySelector(".loading-progress-label").textContent, "20%");
+	Loader.setStyle({ progressStyle: "inside" });
+	assert.equal(document.querySelector(".loading-progress"), null);
+	assert.equal(document.querySelector(".loading-progress-inside").textContent, "20%");
+	Loader.setStyle({ progressStyle: null }); // back to the default, a bar
+	assert.equal(overlay().querySelector(".loading-stage"), null);
+	assert.ok(document.querySelector(".loading-progress"));
+	assert.equal(overlay().querySelectorAll(".loading-spinner").length, 1);
+});
+
+test("an invalid progressStyle warns once and falls back to the bar", () => {
+	const warnings = quiet(() => {
+		Loader.start({ progress: 5, progressStyle: "square" });
+		Loader.progress(6);
+		Loader.progress(7);
+	});
+	assert.equal(warnings.length, 1);
+	assert.match(warnings[0], /Invalid progressStyle/);
+	assert.ok(document.querySelector(".loading-progress"));
+});
+
+test("progressFormat sets the label text and aria-valuetext, and a throwing format falls back", () => {
+	Loader.start({ progress: 50, progressStyle: "inside", progressFormat: (v) => v * 2 + " MB" });
+	const label = document.querySelector(".loading-progress-inside");
+	assert.equal(label.textContent, "100 MB");
+	assert.equal(label.getAttribute("aria-valuetext"), "100 MB");
+	Loader.setStyle({ progressFormat: (v) => v + " of 100" });
+	assert.equal(label.textContent, "50 of 100");
+	const warnings = quiet(() => Loader.setStyle({ progressFormat: () => { throw new Error("boom"); } }));
+	assert.match(warnings[0], /progressFormat threw: boom/);
+	assert.equal(label.textContent, "50%");
+	Loader.setStyle({ progressFormat: null }); // no format: the plain percentage, no valuetext
+	assert.equal(label.getAttribute("aria-valuetext"), null);
+});
+
+test("progress styles work inside a target and are removed with the loader", () => {
+	Loader.start({ target: "#box", progress: 10, progressStyle: "ring" });
+	assert.ok(document.querySelector("#box .loading-stage--ring"));
+	Loader.forceClose();
+	assert.equal(document.querySelector(".loading-stage"), null);
+});
+
+test("progressStyle ring-only hides the spinner behind the ring and still shows the percentage", () => {
+	Loader.start({ progress: 40, progressStyle: "ring-only" });
+	const stage = overlay().querySelector(".loading-stage");
+	assert.ok(stage.classList.contains("loading-stage--ring") && stage.classList.contains("loading-stage--solo"));
+	assert.equal(stage.querySelector(".loading-progress-inside").textContent, "40%");
+	Loader.setStyle({ progressStyle: "ring" });
+	assert.ok(!overlay().querySelector(".loading-stage").classList.contains("loading-stage--solo"));
+});
+
+test("content sits in the middle of the spinner, with or without progress", () => {
+	Loader.start({ content: "GO", variant: "dots" });
+	const stage = overlay().querySelector(".loading-stage");
+	assert.equal(stage.querySelector(".loading-content").textContent, "GO");
+	assert.ok(stage.querySelector(".loading-spinner--dots"));
+	Loader.progress(50); // a bar under the text: the stage stays for the content
+	assert.ok(overlay().querySelector(".loading-progress"));
+	assert.equal(overlay().querySelectorAll(".loading-stage").length, 1);
+	assert.equal(overlay().querySelectorAll(".loading-content").length, 1);
+	Loader.setStyle({ progressStyle: "ring" });
+	assert.equal(overlay().querySelectorAll(".loading-stage").length, 1);
+	assert.ok(overlay().querySelector(".loading-stage--ring .loading-content"));
+	assert.equal(overlay().querySelector(".loading-stage .loading-content").textContent, "GO");
+	Loader.progress(null);
+	assert.ok(overlay().querySelector(".loading-stage .loading-content")); // content keeps its stage
+	Loader.forceClose();
+
+	const img = document.createElement("img");
+	Loader.start({ content: () => img });
+	assert.equal(overlay().querySelector(".loading-content").firstChild, img);
+	Loader.forceClose();
+	const warnings = quiet(() => Loader.start({ content: () => { throw new Error("nope"); } }));
+	assert.match(warnings[0], /content threw: nope/);
+	assert.equal(overlay().querySelector(".loading-stage"), null);
+});
+
+test("fade keeps the overlay for the fade-out, and forceClose skips it", async () => {
+	Loader.start({ fade: 30, target: "#box" });
+	assert.ok(overlay().classList.contains("loading-overlay--fade"));
+	assert.equal(overlay().style.getPropertyValue("--circle-loader-fade"), "30ms");
+	Loader.close("#box");
+	assert.ok(overlay().classList.contains("loading-overlay--out")); // still there, fading
+	assert.equal(Loader.isActive("#box"), false);
+	await new Promise((resolve) => setTimeout(resolve, 80));
+	assert.equal(overlay(), null);
+	Loader.start({ fade: 5000 });
+	Loader.forceClose();
+	assert.equal(overlay(), null);
+});
+
+test("without fade nothing changes: no class, removed at once", () => {
+	Loader.start();
+	assert.ok(!overlay().classList.contains("loading-overlay--fade"));
+	Loader.close();
+	assert.equal(overlay(), null);
+});
+
+test("onCancel adds a Cancel button and the Escape key; cancelling closes whatever the count", () => {
+	let cancelled = 0;
+	Loader.start({ onCancel: () => cancelled++, cancelText: "Stop" });
+	Loader.start();
+	const button = overlay().querySelector(".loading-cancel");
+	assert.equal(button.textContent, "Stop");
+	button.click();
+	assert.equal(cancelled, 1);
+	assert.equal(overlay(), null);
+	assert.equal(Loader.isActive(), false);
+
+	Loader.start({ onCancel: () => cancelled++ });
+	assert.equal(overlay().querySelector(".loading-cancel").textContent, "Cancel");
+	document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "a" }));
+	assert.ok(overlay());
+	document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+	assert.equal(cancelled, 2);
+	assert.equal(overlay(), null);
+	document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" })); // the listener is gone
+	assert.equal(cancelled, 2);
+});
+
+test("Escape cancels only the loader opened last", () => {
+	const cancelled = [];
+	Loader.start({ onCancel: () => cancelled.push("page") });
+	Loader.start({ target: "#box", onCancel: () => cancelled.push("box") });
+	document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+	assert.deepEqual(cancelled, ["box"]);
+	assert.ok(Loader.isActive());
+	document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+	assert.deepEqual(cancelled, ["box", "page"]);
+});
+
+test("a loader without onCancel has no button and ignores Escape", () => {
+	Loader.start();
+	assert.equal(overlay().querySelector(".loading-cancel"), null);
+	document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+	assert.ok(overlay());
+});
+
+test("Loader.inline gives a spinner for a button: no overlay, no blocking, own options", () => {
+	Loader.configure({ size: 90, text: "Configured", variant: "ring", color: "#10b981" });
+	const spinner = Loader.inline({ variant: "dots" });
+	document.body.appendChild(spinner.el);
+	assert.ok(spinner.el.classList.contains("loading-inline"));
+	assert.ok(spinner.el.querySelector(".loading-spinner--dots"));
+	assert.equal(spinner.el.style.getPropertyValue("--circle-loader-size"), "20px"); // not the configured 90
+	assert.equal(spinner.el.style.getPropertyValue("--circle-loader-color"), "#10b981"); // other defaults apply
+	assert.equal(spinner.el.querySelector(".loading-inline-text"), null); // the configured text is for the overlay
+	assert.equal(overlay(), null);
+	assert.equal(document.getElementById("btn").hasAttribute("inert"), false);
+	assert.equal(Loader.isActive(), false);
+	assert.ok(document.getElementById("circle-loader-core"));
+
+	spinner.update("Saving").progress(25);
+	assert.equal(spinner.el.querySelector(".loading-inline-text").textContent, "Saving");
+	assert.equal(spinner.el.querySelector(".loading-progress-inside").textContent, "25%"); // inside by default
+	spinner.setStyle({ variant: "pulse", size: 32, progressStyle: "ring" });
+	assert.ok(spinner.el.querySelector(".loading-spinner--pulse"));
+	assert.ok(spinner.el.querySelector(".loading-stage--ring"));
+	assert.equal(spinner.el.style.getPropertyValue("--circle-loader-size"), "32px");
+	spinner.update(null).progress(null);
+	assert.equal(spinner.el.querySelector(".loading-inline-text"), null);
+	assert.equal(spinner.el.querySelector(".loading-stage"), null);
+	spinner.remove();
+	assert.equal(spinner.el.isConnected, false);
+});
+
+test("Loader.inline takes a preset and content, and warns about options it can't change", () => {
+	Loader.configure({ presets: { tiny: { size: 14, color: "red" } } });
+	const spinner = Loader.inline({ preset: "tiny", content: "!" });
+	assert.equal(spinner.el.style.getPropertyValue("--circle-loader-size"), "14px");
+	assert.equal(spinner.el.querySelector(".loading-content").textContent, "!");
+	const warnings = quiet(() => spinner.setStyle({ delay: 5 }));
+	assert.match(warnings[0], /can't change "delay"/);
+	assert.doesNotThrow(() => Loader.inline());
+});
+
 test("progress skips changes too small to see, and ignores missing loaders", () => {
 	Loader.start({ progress: 10 });
 	const label = document.querySelector(".loading-progress-label");
