@@ -7,7 +7,14 @@ name: Deploy demo to GitHub Pages
 
 on:
   push:
-    branches: [master]
+    branches:
+      - master
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - ".gitignore"
+      - ".claude/**"
   workflow_dispatch:
 
 # Nothing by default: each job asks for only what it needs. The build job runs third-party
