@@ -141,11 +141,11 @@
 		"url": "https://github.com/Majid-Ali-Watto/Loaders/issues"
 	},
 	"devDependencies": {
-		"@rollup/plugin-commonjs": "^29.0.3",
-		"@rollup/plugin-node-resolve": "^16.0.3",
-		"jsdom": "^31.0.1",
+		"@rollup/plugin-commonjs": "^29.1.1",
+		"@rollup/plugin-node-resolve": "^16.1.0",
+		"jsdom": "^31.2.0",
 		"lightningcss": "^1.33.0",
-		"rollup": "^4.69.2",
-		"typescript": "^5.9.3"
+		"rollup": "^4.70.2",
+		"typescript": "^6.0.3"
 	}
 }
