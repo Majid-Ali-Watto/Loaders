@@ -145,7 +145,7 @@
 		"@rollup/plugin-node-resolve": "^16.1.0",
 		"jsdom": "^31.3.0",
 		"lightningcss": "^1.33.0",
-		"rollup": "^4.71.1",
+		"rollup": "^5.2.1",
 		"typescript": "^6.0.3"
 	}
 }
